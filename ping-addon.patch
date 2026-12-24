@@ -1,0 +1,2435 @@
+From 639f59975e6c70eab7d887cfdd7358ee03b8e2b7 Mon Sep 17 00:00:00 2001
+From: KimberlyWay <185510499+KimberlyWay@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 21:54:15 +0500
+Subject: [PATCH] Ping: an add-on that pings your servers, with a bar for every
+ answer
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ .github/workflows/ci.yml   |   2 +-
+ README.md                  |   2 +
+ addons/ping/Cargo.lock     | 155 +++++++++++++++
+ addons/ping/Cargo.toml     |  22 +++
+ addons/ping/lang/bn.txt    |  22 +++
+ addons/ping/lang/cs.txt    |  22 +++
+ addons/ping/lang/de.txt    |  22 +++
+ addons/ping/lang/en.txt    |  22 +++
+ addons/ping/lang/es.txt    |  22 +++
+ addons/ping/lang/fr.txt    |  22 +++
+ addons/ping/lang/hu.txt    |  22 +++
+ addons/ping/lang/id.txt    |  22 +++
+ addons/ping/lang/it.txt    |  22 +++
+ addons/ping/lang/ja.txt    |  22 +++
+ addons/ping/lang/ko.txt    |  22 +++
+ addons/ping/lang/nl.txt    |  22 +++
+ addons/ping/lang/pl.txt    |  22 +++
+ addons/ping/lang/pt-BR.txt |  22 +++
+ addons/ping/lang/ro.txt    |  22 +++
+ addons/ping/lang/ru.txt    |  22 +++
+ addons/ping/lang/sv.txt    |  22 +++
+ addons/ping/lang/th.txt    |  22 +++
+ addons/ping/lang/tr.txt    |  22 +++
+ addons/ping/lang/uk.txt    |  22 +++
+ addons/ping/lang/vi.txt    |  22 +++
+ addons/ping/lang/zh-CN.txt |  22 +++
+ addons/ping/lang/zh-TW.txt |  22 +++
+ addons/ping/src/card.rs    | 384 +++++++++++++++++++++++++++++++++++++
+ addons/ping/src/lang.rs    |  26 +++
+ addons/ping/src/lib.rs     | 176 +++++++++++++++++
+ addons/ping/src/ping.rs    | 265 +++++++++++++++++++++++++
+ addons/ping/src/window.rs  | 305 +++++++++++++++++++++++++++++
+ build-release.ps1          |   2 +-
+ docs/ADDONS.md             |   2 +-
+ lang/bn.txt                |   2 +
+ lang/cs.txt                |   2 +
+ lang/de.txt                |   2 +
+ lang/en.txt                |   2 +
+ lang/es.txt                |   2 +
+ lang/fr.txt                |   2 +
+ lang/hu.txt                |   2 +
+ lang/id.txt                |   2 +
+ lang/it.txt                |   2 +
+ lang/ja.txt                |   2 +
+ lang/ko.txt                |   2 +
+ lang/nl.txt                |   2 +
+ lang/pl.txt                |   2 +
+ lang/pt-BR.txt             |   2 +
+ lang/ro.txt                |   2 +
+ lang/ru.txt                |   2 +
+ lang/sv.txt                |   2 +
+ lang/th.txt                |   2 +
+ lang/tr.txt                |   2 +
+ lang/uk.txt                |   2 +
+ lang/vi.txt                |   2 +
+ lang/zh-CN.txt             |   2 +
+ lang/zh-TW.txt             |   2 +
+ src/addons.rs              |   5 +-
+ 58 files changed, 1893 insertions(+), 5 deletions(-)
+ create mode 100644 addons/ping/Cargo.lock
+ create mode 100644 addons/ping/Cargo.toml
+ create mode 100644 addons/ping/lang/bn.txt
+ create mode 100644 addons/ping/lang/cs.txt
+ create mode 100644 addons/ping/lang/de.txt
+ create mode 100644 addons/ping/lang/en.txt
+ create mode 100644 addons/ping/lang/es.txt
+ create mode 100644 addons/ping/lang/fr.txt
+ create mode 100644 addons/ping/lang/hu.txt
+ create mode 100644 addons/ping/lang/id.txt
+ create mode 100644 addons/ping/lang/it.txt
+ create mode 100644 addons/ping/lang/ja.txt
+ create mode 100644 addons/ping/lang/ko.txt
+ create mode 100644 addons/ping/lang/nl.txt
+ create mode 100644 addons/ping/lang/pl.txt
+ create mode 100644 addons/ping/lang/pt-BR.txt
+ create mode 100644 addons/ping/lang/ro.txt
+ create mode 100644 addons/ping/lang/ru.txt
+ create mode 100644 addons/ping/lang/sv.txt
+ create mode 100644 addons/ping/lang/th.txt
+ create mode 100644 addons/ping/lang/tr.txt
+ create mode 100644 addons/ping/lang/uk.txt
+ create mode 100644 addons/ping/lang/vi.txt
+ create mode 100644 addons/ping/lang/zh-CN.txt
+ create mode 100644 addons/ping/lang/zh-TW.txt
+ create mode 100644 addons/ping/src/card.rs
+ create mode 100644 addons/ping/src/lang.rs
+ create mode 100644 addons/ping/src/lib.rs
+ create mode 100644 addons/ping/src/ping.rs
+ create mode 100644 addons/ping/src/window.rs
+
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 637716e..0898f15 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -34,7 +34,7 @@ jobs:
+       - name: Tests of the official add-ons
+         shell: pwsh
+         run: |
+-          foreach ($addon in 'components', 'microphone', 'music') {
++          foreach ($addon in 'components', 'microphone', 'music', 'ping') {
+             cargo test --release --locked --manifest-path "addons/$addon/Cargo.toml" --target-dir target/addons
+             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+           }
+diff --git a/README.md b/README.md
+index bf4728f..d18693e 100644
+--- a/README.md
++++ b/README.md
+@@ -140,6 +140,7 @@ Your warning levels, device names, options and battery history are kept either w
+   - **Components:** CPU, GPU, RAM, temperatures and network speed, each a widget of its own with a card of the last five minutes. GPU load is the busiest engine of any graphics card, as Windows counts it for Task Manager; network speed counts active hardware adapters, without counting a VPN's virtual adapter twice.
+   - **Music:** what is playing, with the player's buttons, in four looks off the taskbar or on the whole screen, and the song's lyrics if you switch them on.
+   - **Microphone:** a click mutes and unmutes it.
++  - **Ping:** the ping of up to eight servers of yours, the slowest or each, with a card that has a bar for every answer. The list of servers is in its menu.
+   - **Your own:** an add-on is a small program in any language that tells BatteryHub what to show. The guide is [docs/ADDONS.md](docs/ADDONS.md). Unofficial add-ons are not checked by BatteryHub: use only those you trust.
+ - **Widgets anywhere:** drag a widget off the taskbar onto the desktop, join several into one, lock them, show them on every monitor or hide them in full screen. Drag one back to the taskbar to return it.
+ - **Mouse settings** in the device's window, for mice whose protocol is known: DPI stages, polling rate, lift-off distance, auto sleep and the low battery threshold. Only what the mouse offers on its current connection is shown, and a value counts as changed once the mouse confirms it. Most models were not tried on hardware here.
+@@ -415,6 +416,7 @@ It sends nothing about you or your devices, only its own version number. These a
+ - **Updates and *Other versions...***: the version list, checksums and setups come from GitHub (`api.github.com`, `github.com` and GitHub's download servers). The update check at startup is off until you turn it on. GitHub sees your IP address, as with any download: [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+ - **CPU temperature** (in the Components add-on, off by default): switching it on installs the [PawnIO](https://pawnio.eu) driver with Microsoft's winget, unless you have it.
+ - **Add-ons**: the official ones are downloaded from GitHub when you install them, and once after an update from 2.9 if you had the PC sensors on. With any installed, BatteryHub looks on GitHub for newer ones when it starts (*Update add-ons when BatteryHub starts*). The Music add-on has two switches that go online, both off until you turn them on. *Show song lyrics* sends the title, artist and length to [lrclib.net](https://lrclib.net). *Sharper covers in full screen* sends the title and artist to Apple's iTunes search, only when the player gives a small cover. An unofficial add-on is a program of its own and may use the internet: its page says so if its author declared it.
++- **Ping** (an add-on, only when you install it): it pings the servers on its list, at first Cloudflare's 1.1.1.1, Google's 8.8.8.8 and Quad9's 9.9.9.9, every second or as you choose.
+ - **Links in the menu** (GitHub, Discord, tip page, speed test) open in your browser. A device request is only copied; you post it yourself.
+ 
+ ## Contributors
+diff --git a/addons/ping/Cargo.lock b/addons/ping/Cargo.lock
+new file mode 100644
+index 0000000..1c21061
+--- /dev/null
++++ b/addons/ping/Cargo.lock
+@@ -0,0 +1,155 @@
++# This file is automatically @generated by Cargo.
++# It is not intended for manual editing.
++version = 4
++
++[[package]]
++name = "batteryhub-addon-ping"
++version = "3.0.0"
++dependencies = [
++ "windows",
++]
++
++[[package]]
++name = "proc-macro2"
++version = "1.0.107"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
++dependencies = [
++ "unicode-ident",
++]
++
++[[package]]
++name = "quote"
++version = "1.0.47"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
++dependencies = [
++ "proc-macro2",
++]
++
++[[package]]
++name = "syn"
++version = "2.0.119"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "unicode-ident",
++]
++
++[[package]]
++name = "unicode-ident"
++version = "1.0.27"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
++
++[[package]]
++name = "windows"
++version = "0.62.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "527fadee13e0c05939a6a05d5bd6eec6cd2e3dbd648b9f8e447c6518133d8580"
++dependencies = [
++ "windows-collections",
++ "windows-core",
++ "windows-future",
++ "windows-numerics",
++]
++
++[[package]]
++name = "windows-collections"
++version = "0.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "23b2d95af1a8a14a3c7367e1ed4fc9c20e0a26e79551b1454d72583c97cc6610"
++dependencies = [
++ "windows-core",
++]
++
++[[package]]
++name = "windows-core"
++version = "0.62.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b8e83a14d34d0623b51dce9581199302a221863196a1dde71a7663a4c2be9deb"
++dependencies = [
++ "windows-implement",
++ "windows-interface",
++ "windows-link",
++ "windows-result",
++ "windows-strings",
++]
++
++[[package]]
++name = "windows-future"
++version = "0.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e1d6f90251fe18a279739e78025bd6ddc52a7e22f921070ccdc67dde84c605cb"
++dependencies = [
++ "windows-core",
++ "windows-link",
++ "windows-threading",
++]
++
++[[package]]
++name = "windows-implement"
++version = "0.60.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "053e2e040ab57b9dc951b72c264860db7eb3b0200ba345b4e4c3b14f67855ddf"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn",
++]
++
++[[package]]
++name = "windows-interface"
++version = "0.59.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3f316c4a2570ba26bbec722032c4099d8c8bc095efccdc15688708623367e358"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn",
++]
++
++[[package]]
++name = "windows-link"
++version = "0.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
++
++[[package]]
++name = "windows-numerics"
++version = "0.3.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6e2e40844ac143cdb44aead537bbf727de9b044e107a0f1220392177d15b0f26"
++dependencies = [
++ "windows-core",
++ "windows-link",
++]
++
++[[package]]
++name = "windows-result"
++version = "0.4.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7781fa89eaf60850ac3d2da7af8e5242a5ea78d1a11c49bf2910bb5a73853eb5"
++dependencies = [
++ "windows-link",
++]
++
++[[package]]
++name = "windows-strings"
++version = "0.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7837d08f69c77cf6b07689544538e017c1bfcf57e34b4c0ff58e6c2cd3b37091"
++dependencies = [
++ "windows-link",
++]
++
++[[package]]
++name = "windows-threading"
++version = "0.2.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3949bd5b99cafdf1c7ca86b43ca564028dfe27d66958f2470940f73d86d75b37"
++dependencies = [
++ "windows-link",
++]
+diff --git a/addons/ping/Cargo.toml b/addons/ping/Cargo.toml
+new file mode 100644
+index 0000000..3ed9155
+--- /dev/null
++++ b/addons/ping/Cargo.toml
+@@ -0,0 +1,22 @@
++# An official BatteryHub add-on: a DLL that BatteryHub downloads and loads into its own process.
++# Its version is BatteryHub's.
++[package]
++name = "batteryhub-addon-ping"
++version = "3.0.0"
++edition = "2024"
++
++[workspace]
++
++[lib]
++crate-type = ["cdylib"]
++
++[dependencies.windows]
++version = "0.62.2"
++features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"]
++
++[profile.release]
++opt-level = "s"
++lto = true
++codegen-units = 1
++panic = "abort"
++strip = true
+diff --git a/addons/ping/lang/bn.txt b/addons/ping/lang/bn.txt
+new file mode 100644
+index 0000000..9c258cd
+--- /dev/null
++++ b/addons/ping/lang/bn.txt
+@@ -0,0 +1,22 @@
++# Bangla: English text = translation
++@decimal = .
++Ping = পিং
++Ping of your servers, with a bar for every answer = আপনার সার্ভারগুলোর পিং, প্রতিটি উত্তরের জন্য একটি বার
++Servers = সার্ভার
++Servers... = সার্ভার...
++On the taskbar = টাস্কবারে
++The slowest = সবচেয়ে ধীর
++Each server = প্রতিটি সার্ভার
++Ping every = পিং-এর ব্যবধান
++Slow from = ধীর ধরা হবে
++ms = ms
++all answer = সবাই উত্তর দিচ্ছে
++no answer: {n} = উত্তর নেই: {n}
++no servers = কোনো সার্ভার নেই
++{n} min ago = {n} মিনিট আগে
++loss {n}% = হারানো {n}%
++Address = ঠিকানা
++Name = নাম
++Average {level} · highest {max} = গড় {level} · সর্বোচ্চ {max}
++Now = এখন
++The list of servers is in the menu: right-click a widget, Ping, Servers... = সার্ভারের তালিকা মেনুতে আছে: একটি উইজেটে ডান ক্লিক করুন, পিং, সার্ভার...
+diff --git a/addons/ping/lang/cs.txt b/addons/ping/lang/cs.txt
+new file mode 100644
+index 0000000..4a51394
+--- /dev/null
++++ b/addons/ping/lang/cs.txt
+@@ -0,0 +1,22 @@
++# Čeština: English text = translation
++@decimal = ,
++Ping = Ping
++Ping of your servers, with a bar for every answer = Ping vašich serverů s proužkem pro každou odpověď
++Servers = Servery
++Servers... = Servery...
++On the taskbar = Na hlavním panelu
++The slowest = Nejpomalejší
++Each server = Každý server
++Ping every = Interval pingu
++Slow from = Pomalý od
++ms = ms
++all answer = všechny odpovídají
++no answer: {n} = bez odpovědi: {n}
++no servers = žádné servery
++{n} min ago = před {n} min
++loss {n}% = ztráta {n} %
++Address = Adresa
++Name = Název
++Average {level} · highest {max} = Průměr {level} · nejvíc {max}
++Now = Teď
++The list of servers is in the menu: right-click a widget, Ping, Servers... = Seznam serverů je v nabídce: klikněte pravým tlačítkem na widget, Ping, Servery...
+diff --git a/addons/ping/lang/de.txt b/addons/ping/lang/de.txt
+new file mode 100644
+index 0000000..62c3a61
+--- /dev/null
++++ b/addons/ping/lang/de.txt
+@@ -0,0 +1,22 @@
++# Deutsch: English text = translation
++@decimal = ,
++Ping = Ping
++Ping of your servers, with a bar for every answer = Ping Ihrer Server mit einem Balken für jede Antwort
++Servers = Server
++Servers... = Server...
++On the taskbar = In der Taskleiste
++The slowest = Der langsamste
++Each server = Jeder Server
++Ping every = Ping alle
++Slow from = Langsam ab
++ms = ms
++all answer = alle antworten
++no answer: {n} = keine Antwort: {n}
++no servers = keine Server
++{n} min ago = vor {n} Min.
++loss {n}% = Verlust {n} %
++Address = Adresse
++Name = Name
++Average {level} · highest {max} = Durchschnitt {level} · höchstens {max}
++Now = Jetzt
++The list of servers is in the menu: right-click a widget, Ping, Servers... = Die Liste der Server ist im Menü: Rechtsklick auf ein Widget, Ping, Server...
+diff --git a/addons/ping/lang/en.txt b/addons/ping/lang/en.txt
+new file mode 100644
+index 0000000..7c6ec3b
+--- /dev/null
++++ b/addons/ping/lang/en.txt
+@@ -0,0 +1,22 @@
++# English: English text = translation
++@decimal = .
++Ping = Ping
++Ping of your servers, with a bar for every answer = Ping of your servers, with a bar for every answer
++Servers = Servers
++Servers... = Servers...
++On the taskbar = On the taskbar
++The slowest = The slowest
++Each server = Each server
++Ping every = Ping every
++Slow from = Slow from
++ms = ms
++all answer = all answer
++no answer: {n} = no answer: {n}
++no servers = no servers
++{n} min ago = {n} min ago
++loss {n}% = loss {n}%
++Address = Address
++Name = Name
++Average {level} · highest {max} = Average {level} · highest {max}
++Now = Now
++The list of servers is in the menu: right-click a widget, Ping, Servers... = The list of servers is in the menu: right-click a widget, Ping, Servers...
+diff --git a/addons/ping/lang/es.txt b/addons/ping/lang/es.txt
+new file mode 100644
+index 0000000..d22e97e
+--- /dev/null
++++ b/addons/ping/lang/es.txt
+@@ -0,0 +1,22 @@
++# Español: English text = translation
++@decimal = ,
++Ping = Ping
++Ping of your servers, with a bar for every answer = Ping de tus servidores, con una barra por cada respuesta
++Servers = Servidores
++Servers... = Servidores...
++On the taskbar = En la barra de tareas
++The slowest = El más lento
++Each server = Cada servidor
++Ping every = Hacer ping cada
++Slow from = Lento desde
++ms = ms
++all answer = todos responden
++no answer: {n} = sin respuesta: {n}
++no servers = sin servidores
++{n} min ago = hace {n} min
++loss {n}% = pérdida {n} %
++Address = Dirección
++Name = Nombre
++Average {level} · highest {max} = Media {level} · máximo {max}
++Now = Ahora
++The list of servers is in the menu: right-click a widget, Ping, Servers... = La lista de servidores está en el menú: clic derecho en un widget, Ping, Servidores...
+diff --git a/addons/ping/lang/fr.txt b/addons/ping/lang/fr.txt
+new file mode 100644
+index 0000000..4e51c09
+--- /dev/null
++++ b/addons/ping/lang/fr.txt
+@@ -0,0 +1,22 @@
++# Français: English text = translation
++@decimal = ,
++Ping = Ping
++Ping of your servers, with a bar for every answer = Le ping de vos serveurs, avec une barre par réponse
++Servers = Serveurs
++Servers... = Serveurs...
++On the taskbar = Dans la barre des tâches
++The slowest = Le plus lent
++Each server = Chaque serveur
++Ping every = Ping toutes les
++Slow from = Lent à partir de
++ms = ms
++all answer = tous répondent
++no answer: {n} = sans réponse : {n}
++no servers = aucun serveur
++{n} min ago = il y a {n} min
++loss {n}% = perte {n} %
++Address = Adresse
++Name = Nom
++Average {level} · highest {max} = Moyenne {level} · maximum {max}
++Now = Maintenant
++The list of servers is in the menu: right-click a widget, Ping, Servers... = La liste des serveurs est dans le menu : clic droit sur un widget, Ping, Serveurs...
+diff --git a/addons/ping/lang/hu.txt b/addons/ping/lang/hu.txt
+new file mode 100644
+index 0000000..8dd3768
+--- /dev/null
++++ b/addons/ping/lang/hu.txt
+@@ -0,0 +1,22 @@
++# Magyar: English text = translation
++@decimal = ,
++Ping = Ping
++Ping of your servers, with a bar for every answer = A szerverei pingje, minden válaszhoz egy sávval
++Servers = Szerverek
++Servers... = Szerverek...
++On the taskbar = A tálcán
++The slowest = A leglassabb
++Each server = Minden szerver
++Ping every = Ping gyakorisága
++Slow from = Lassú ettől
++ms = ms
++all answer = mind válaszol
++no answer: {n} = nincs válasz: {n}
++no servers = nincs szerver
++{n} min ago = {n} perce
++loss {n}% = veszteség {n}%
++Address = Cím
++Name = Név
++Average {level} · highest {max} = Átlag {level} · legmagasabb {max}
++Now = Most
++The list of servers is in the menu: right-click a widget, Ping, Servers... = A szerverek listája a menüben van: jobb kattintás egy widgetre, Ping, Szerverek...
+diff --git a/addons/ping/lang/id.txt b/addons/ping/lang/id.txt
+new file mode 100644
+index 0000000..197f00b
+--- /dev/null
++++ b/addons/ping/lang/id.txt
+@@ -0,0 +1,22 @@
++# Bahasa Indonesia: English text = translation
++@decimal = ,
++Ping = Ping
++Ping of your servers, with a bar for every answer = Ping server Anda, dengan satu batang untuk setiap jawaban
++Servers = Server
++Servers... = Server...
++On the taskbar = Di bilah tugas
++The slowest = Yang paling lambat
++Each server = Setiap server
++Ping every = Ping setiap
++Slow from = Lambat mulai
++ms = ms
++all answer = semua menjawab
++no answer: {n} = tidak menjawab: {n}
++no servers = tidak ada server
++{n} min ago = {n} mnt lalu
++loss {n}% = hilang {n}%
++Address = Alamat
++Name = Nama
++Average {level} · highest {max} = Rata-rata {level} · tertinggi {max}
++Now = Sekarang
++The list of servers is in the menu: right-click a widget, Ping, Servers... = Daftar server ada di menu: klik kanan sebuah widget, Ping, Server...
+diff --git a/addons/ping/lang/it.txt b/addons/ping/lang/it.txt
+new file mode 100644
+index 0000000..e74882f
+--- /dev/null
++++ b/addons/ping/lang/it.txt
+@@ -0,0 +1,22 @@
++# Italiano: English text = translation
++@decimal = ,
++Ping = Ping
++Ping of your servers, with a bar for every answer = Il ping dei tuoi server, con una barra per ogni risposta
++Servers = Server
++Servers... = Server...
++On the taskbar = Sulla barra delle applicazioni
++The slowest = Il più lento
++Each server = Ogni server
++Ping every = Ping ogni
++Slow from = Lento da
++ms = ms
++all answer = rispondono tutti
++no answer: {n} = nessuna risposta: {n}
++no servers = nessun server
++{n} min ago = {n} min fa
++loss {n}% = persi {n}%
++Address = Indirizzo
++Name = Nome
++Average {level} · highest {max} = Media {level} · massimo {max}
++Now = Ora
++The list of servers is in the menu: right-click a widget, Ping, Servers... = L'elenco dei server è nel menu: clic destro su un widget, Ping, Server...
+diff --git a/addons/ping/lang/ja.txt b/addons/ping/lang/ja.txt
+new file mode 100644
+index 0000000..4bd32b3
+--- /dev/null
++++ b/addons/ping/lang/ja.txt
+@@ -0,0 +1,22 @@
++# 日本語: English text = translation
++@decimal = .
++Ping = Ping
++Ping of your servers, with a bar for every answer = サーバーの Ping を応答ごとのバーで表示
++Servers = サーバー
++Servers... = サーバー...
++On the taskbar = タスクバーの表示
++The slowest = 最も遅いサーバー
++Each server = 各サーバー
++Ping every = Ping の間隔
++Slow from = 遅いとみなす値
++ms = ms
++all answer = すべて応答あり
++no answer: {n} = 応答なし: {n}
++no servers = サーバーなし
++{n} min ago = {n} 分前
++loss {n}% = 損失 {n}%
++Address = アドレス
++Name = 名前
++Average {level} · highest {max} = 平均 {level} · 最大 {max}
++Now = 今
++The list of servers is in the menu: right-click a widget, Ping, Servers... = サーバーの一覧はメニューにあります: ウィジェットを右クリックし、Ping、サーバー...
+diff --git a/addons/ping/lang/ko.txt b/addons/ping/lang/ko.txt
+new file mode 100644
+index 0000000..763ff42
+--- /dev/null
++++ b/addons/ping/lang/ko.txt
+@@ -0,0 +1,22 @@
++# 한국어: English text = translation
++@decimal = .
++Ping = 핑
++Ping of your servers, with a bar for every answer = 서버의 핑을 응답마다 막대로 표시
++Servers = 서버
++Servers... = 서버...
++On the taskbar = 작업 표시줄에
++The slowest = 가장 느린 서버
++Each server = 각 서버
++Ping every = 핑 간격
++Slow from = 느림 기준
++ms = ms
++all answer = 모두 응답함
++no answer: {n} = 응답 없음: {n}
++no servers = 서버 없음
++{n} min ago = {n}분 전
++loss {n}% = 손실 {n}%
++Address = 주소
++Name = 이름
++Average {level} · highest {max} = 평균 {level} · 최고 {max}
++Now = 지금
++The list of servers is in the menu: right-click a widget, Ping, Servers... = 서버 목록은 메뉴에 있습니다: 위젯을 마우스 오른쪽 버튼으로 클릭, 핑, 서버...
+diff --git a/addons/ping/lang/nl.txt b/addons/ping/lang/nl.txt
+new file mode 100644
+index 0000000..0411b37
+--- /dev/null
++++ b/addons/ping/lang/nl.txt
+@@ -0,0 +1,22 @@
++# Nederlands: English text = translation
++@decimal = ,
++Ping = Ping
++Ping of your servers, with a bar for every answer = De ping van je servers, met een balkje voor elk antwoord
++Servers = Servers
++Servers... = Servers...
++On the taskbar = Op de taakbalk
++The slowest = De traagste
++Each server = Elke server
++Ping every = Ping elke
++Slow from = Traag vanaf
++ms = ms
++all answer = alle antwoorden
++no answer: {n} = geen antwoord: {n}
++no servers = geen servers
++{n} min ago = {n} min geleden
++loss {n}% = verlies {n}%
++Address = Adres
++Name = Naam
++Average {level} · highest {max} = Gemiddeld {level} · hoogste {max}
++Now = Nu
++The list of servers is in the menu: right-click a widget, Ping, Servers... = De lijst met servers staat in het menu: klik met rechts op een widget, Ping, Servers...
+diff --git a/addons/ping/lang/pl.txt b/addons/ping/lang/pl.txt
+new file mode 100644
+index 0000000..959006f
+--- /dev/null
++++ b/addons/ping/lang/pl.txt
+@@ -0,0 +1,22 @@
++# Polski: English text = translation
++@decimal = ,
++Ping = Ping
++Ping of your servers, with a bar for every answer = Ping twoich serwerów z paskiem dla każdej odpowiedzi
++Servers = Serwery
++Servers... = Serwery...
++On the taskbar = Na pasku zadań
++The slowest = Najwolniejszy
++Each server = Każdy serwer
++Ping every = Ping co
++Slow from = Wolny od
++ms = ms
++all answer = wszystkie odpowiadają
++no answer: {n} = brak odpowiedzi: {n}
++no servers = brak serwerów
++{n} min ago = {n} min temu
++loss {n}% = straty {n}%
++Address = Adres
++Name = Nazwa
++Average {level} · highest {max} = Średnio {level} · najwięcej {max}
++Now = Teraz
++The list of servers is in the menu: right-click a widget, Ping, Servers... = Lista serwerów jest w menu: kliknij widżet prawym przyciskiem, Ping, Serwery...
+diff --git a/addons/ping/lang/pt-BR.txt b/addons/ping/lang/pt-BR.txt
+new file mode 100644
+index 0000000..14cf106
+--- /dev/null
++++ b/addons/ping/lang/pt-BR.txt
+@@ -0,0 +1,22 @@
++# Português (Brasil): English text = translation
++@decimal = ,
++Ping = Ping
++Ping of your servers, with a bar for every answer = O ping dos seus servidores, com uma barra para cada resposta
++Servers = Servidores
++Servers... = Servidores...
++On the taskbar = Na barra de tarefas
++The slowest = O mais lento
++Each server = Cada servidor
++Ping every = Ping a cada
++Slow from = Lento a partir de
++ms = ms
++all answer = todos respondem
++no answer: {n} = sem resposta: {n}
++no servers = nenhum servidor
++{n} min ago = há {n} min
++loss {n}% = perda {n}%
++Address = Endereço
++Name = Nome
++Average {level} · highest {max} = Média {level} · máximo {max}
++Now = Agora
++The list of servers is in the menu: right-click a widget, Ping, Servers... = A lista de servidores está no menu: clique com o botão direito em um widget, Ping, Servidores...
+diff --git a/addons/ping/lang/ro.txt b/addons/ping/lang/ro.txt
+new file mode 100644
+index 0000000..b7ee580
+--- /dev/null
++++ b/addons/ping/lang/ro.txt
+@@ -0,0 +1,22 @@
++# Română: English text = translation
++@decimal = ,
++Ping = Ping
++Ping of your servers, with a bar for every answer = Pingul serverelor tale, cu o bară pentru fiecare răspuns
++Servers = Servere
++Servers... = Servere...
++On the taskbar = Pe bara de activități
++The slowest = Cel mai lent
++Each server = Fiecare server
++Ping every = Ping la fiecare
++Slow from = Lent de la
++ms = ms
++all answer = toate răspund
++no answer: {n} = fără răspuns: {n}
++no servers = niciun server
++{n} min ago = acum {n} min
++loss {n}% = pierderi {n}%
++Address = Adresă
++Name = Nume
++Average {level} · highest {max} = Medie {level} · maxim {max}
++Now = Acum
++The list of servers is in the menu: right-click a widget, Ping, Servers... = Lista serverelor este în meniu: clic dreapta pe un widget, Ping, Servere...
+diff --git a/addons/ping/lang/ru.txt b/addons/ping/lang/ru.txt
+new file mode 100644
+index 0000000..2aa1783
+--- /dev/null
++++ b/addons/ping/lang/ru.txt
+@@ -0,0 +1,22 @@
++# Русский: English text = translation
++@decimal = ,
++Ping = Пинг
++Ping of your servers, with a bar for every answer = Пинг ваших серверов: полоска на каждый ответ
++Servers = Серверы
++Servers... = Серверы...
++On the taskbar = На панели задач
++The slowest = Самый медленный
++Each server = Каждый сервер
++Ping every = Пинговать каждые
++Slow from = Медленный от
++ms = мс
++all answer = все отвечают
++no answer: {n} = нет ответа: {n}
++no servers = нет серверов
++{n} min ago = {n} мин назад
++loss {n}% = потери {n}%
++Address = Адрес
++Name = Название
++Average {level} · highest {max} = В среднем {level} · максимум {max}
++Now = Сейчас
++The list of servers is in the menu: right-click a widget, Ping, Servers... = Список серверов в меню: правый клик по виджету, Пинг, Серверы...
+diff --git a/addons/ping/lang/sv.txt b/addons/ping/lang/sv.txt
+new file mode 100644
+index 0000000..7628b0d
+--- /dev/null
++++ b/addons/ping/lang/sv.txt
+@@ -0,0 +1,22 @@
++# Svenska: English text = translation
++@decimal = ,
++Ping = Ping
++Ping of your servers, with a bar for every answer = Dina servrars ping, med en stapel för varje svar
++Servers = Servrar
++Servers... = Servrar...
++On the taskbar = I aktivitetsfältet
++The slowest = Den långsammaste
++Each server = Varje server
++Ping every = Pinga var
++Slow from = Långsam från
++ms = ms
++all answer = alla svarar
++no answer: {n} = inget svar: {n}
++no servers = inga servrar
++{n} min ago = {n} min sedan
++loss {n}% = förlust {n} %
++Address = Adress
++Name = Namn
++Average {level} · highest {max} = Medel {level} · högst {max}
++Now = Nu
++The list of servers is in the menu: right-click a widget, Ping, Servers... = Listan över servrar finns i menyn: högerklicka på en widget, Ping, Servrar...
+diff --git a/addons/ping/lang/th.txt b/addons/ping/lang/th.txt
+new file mode 100644
+index 0000000..9b6258e
+--- /dev/null
++++ b/addons/ping/lang/th.txt
+@@ -0,0 +1,22 @@
++# ไทย: English text = translation
++@decimal = .
++Ping = ปิง
++Ping of your servers, with a bar for every answer = ปิงของเซิร์ฟเวอร์ของคุณ พร้อมแถบสำหรับทุกการตอบกลับ
++Servers = เซิร์ฟเวอร์
++Servers... = เซิร์ฟเวอร์...
++On the taskbar = บนแถบงาน
++The slowest = ที่ช้าที่สุด
++Each server = แต่ละเซิร์ฟเวอร์
++Ping every = ปิงทุก
++Slow from = ถือว่าช้าตั้งแต่
++ms = ms
++all answer = ตอบกลับทั้งหมด
++no answer: {n} = ไม่ตอบกลับ: {n}
++no servers = ไม่มีเซิร์ฟเวอร์
++{n} min ago = {n} นาทีที่แล้ว
++loss {n}% = สูญหาย {n}%
++Address = ที่อยู่
++Name = ชื่อ
++Average {level} · highest {max} = เฉลี่ย {level} · สูงสุด {max}
++Now = ตอนนี้
++The list of servers is in the menu: right-click a widget, Ping, Servers... = รายชื่อเซิร์ฟเวอร์อยู่ในเมนู: คลิกขวาที่วิดเจ็ต ปิง เซิร์ฟเวอร์...
+diff --git a/addons/ping/lang/tr.txt b/addons/ping/lang/tr.txt
+new file mode 100644
+index 0000000..c5e4132
+--- /dev/null
++++ b/addons/ping/lang/tr.txt
+@@ -0,0 +1,22 @@
++# Türkçe: English text = translation
++@decimal = ,
++Ping = Ping
++Ping of your servers, with a bar for every answer = Sunucularınızın pingi, her yanıt için bir çubukla
++Servers = Sunucular
++Servers... = Sunucular...
++On the taskbar = Görev çubuğunda
++The slowest = En yavaş olan
++Each server = Her sunucu
++Ping every = Ping aralığı
++Slow from = Yavaş sınırı
++ms = ms
++all answer = hepsi yanıt veriyor
++no answer: {n} = yanıt yok: {n}
++no servers = sunucu yok
++{n} min ago = {n} dk önce
++loss {n}% = kayıp %{n}
++Address = Adres
++Name = Ad
++Average {level} · highest {max} = Ortalama {level} · en yüksek {max}
++Now = Şimdi
++The list of servers is in the menu: right-click a widget, Ping, Servers... = Sunucu listesi menüdedir: bir bileşene sağ tıklayın, Ping, Sunucular...
+diff --git a/addons/ping/lang/uk.txt b/addons/ping/lang/uk.txt
+new file mode 100644
+index 0000000..a75420d
+--- /dev/null
++++ b/addons/ping/lang/uk.txt
+@@ -0,0 +1,22 @@
++# Українська: English text = translation
++@decimal = ,
++Ping = Пінг
++Ping of your servers, with a bar for every answer = Пінг ваших серверів: смужка на кожну відповідь
++Servers = Сервери
++Servers... = Сервери...
++On the taskbar = На панелі завдань
++The slowest = Найповільніший
++Each server = Кожен сервер
++Ping every = Пінгувати кожні
++Slow from = Повільний від
++ms = мс
++all answer = усі відповідають
++no answer: {n} = немає відповіді: {n}
++no servers = немає серверів
++{n} min ago = {n} хв тому
++loss {n}% = втрати {n}%
++Address = Адреса
++Name = Назва
++Average {level} · highest {max} = У середньому {level} · максимум {max}
++Now = Зараз
++The list of servers is in the menu: right-click a widget, Ping, Servers... = Список серверів у меню: правий клік по віджету, Пінг, Сервери...
+diff --git a/addons/ping/lang/vi.txt b/addons/ping/lang/vi.txt
+new file mode 100644
+index 0000000..80ec56c
+--- /dev/null
++++ b/addons/ping/lang/vi.txt
+@@ -0,0 +1,22 @@
++# Tiếng Việt: English text = translation
++@decimal = ,
++Ping = Ping
++Ping of your servers, with a bar for every answer = Ping của các máy chủ, mỗi phản hồi một vạch
++Servers = Máy chủ
++Servers... = Máy chủ...
++On the taskbar = Trên thanh tác vụ
++The slowest = Chậm nhất
++Each server = Từng máy chủ
++Ping every = Ping mỗi
++Slow from = Chậm từ
++ms = ms
++all answer = tất cả phản hồi
++no answer: {n} = không phản hồi: {n}
++no servers = không có máy chủ
++{n} min ago = {n} phút trước
++loss {n}% = mất {n}%
++Address = Địa chỉ
++Name = Tên
++Average {level} · highest {max} = Trung bình {level} · cao nhất {max}
++Now = Bây giờ
++The list of servers is in the menu: right-click a widget, Ping, Servers... = Danh sách máy chủ nằm trong menu: bấm chuột phải vào một widget, Ping, Máy chủ...
+diff --git a/addons/ping/lang/zh-CN.txt b/addons/ping/lang/zh-CN.txt
+new file mode 100644
+index 0000000..6542f71
+--- /dev/null
++++ b/addons/ping/lang/zh-CN.txt
+@@ -0,0 +1,22 @@
++# 简体中文: English text = translation
++@decimal = .
++Ping = Ping
++Ping of your servers, with a bar for every answer = 显示服务器的 Ping，每次响应对应一个竖条
++Servers = 服务器
++Servers... = 服务器...
++On the taskbar = 在任务栏上
++The slowest = 最慢的
++Each server = 每个服务器
++Ping every = Ping 间隔
++Slow from = 慢速阈值
++ms = ms
++all answer = 全部有响应
++no answer: {n} = 无响应: {n}
++no servers = 没有服务器
++{n} min ago = {n} 分钟前
++loss {n}% = 丢包 {n}%
++Address = 地址
++Name = 名称
++Average {level} · highest {max} = 平均 {level} · 最高 {max}
++Now = 现在
++The list of servers is in the menu: right-click a widget, Ping, Servers... = 服务器列表在菜单中：右键单击小组件，Ping，服务器...
+diff --git a/addons/ping/lang/zh-TW.txt b/addons/ping/lang/zh-TW.txt
+new file mode 100644
+index 0000000..9ad2883
+--- /dev/null
++++ b/addons/ping/lang/zh-TW.txt
+@@ -0,0 +1,22 @@
++# 繁體中文: English text = translation
++@decimal = .
++Ping = Ping
++Ping of your servers, with a bar for every answer = 顯示伺服器的 Ping，每次回應對應一個直條
++Servers = 伺服器
++Servers... = 伺服器...
++On the taskbar = 在工作列上
++The slowest = 最慢的
++Each server = 每個伺服器
++Ping every = Ping 間隔
++Slow from = 慢速門檻
++ms = ms
++all answer = 全部有回應
++no answer: {n} = 無回應: {n}
++no servers = 沒有伺服器
++{n} min ago = {n} 分鐘前
++loss {n}% = 遺失 {n}%
++Address = 位址
++Name = 名稱
++Average {level} · highest {max} = 平均 {level} · 最高 {max}
++Now = 現在
++The list of servers is in the menu: right-click a widget, Ping, Servers... = 伺服器清單在選單中：在小工具上按右鍵，Ping，伺服器...
+diff --git a/addons/ping/src/card.rs b/addons/ping/src/card.rs
+new file mode 100644
+index 0000000..555529d
+--- /dev/null
++++ b/addons/ping/src/card.rs
+@@ -0,0 +1,384 @@
++//! The icon and the hover card, laid out as the cards of the Components add-on: the slowest ping,
++//! the average and the highest, then each server with a bar for every answer.
++use crate::draw::{Mask, filled, line_mask, make_font};
++use crate::ping::{LOST, now, worst};
++use crate::words::{decimal, tr, trf};
++use std::cell::RefCell;
++use windows::Win32::Foundation::COLORREF;
++use windows::Win32::Graphics::Gdi::{CreateCompatibleDC, DeleteDC, DeleteObject, GetTextMetricsW, HFONT, HGDIOBJ, SelectObject, TEXTMETRICW};
++
++const MIN_W: f32 = 324.0;
++const MAX_W: f32 = 360.0;
++const PAD_X: f32 = 16.0;
++const PAD_TOP: f32 = 15.0;
++const PAD_BOTTOM: f32 = 14.0;
++/// The header's icon and the gap to the name.
++const ICON_SLOT: f32 = 17.0;
++const ICON_GAP: f32 = 8.0;
++const SMALL_LINE: f32 = 15.0;
++const META_LINE: f32 = 16.0;
++const BIG_BOX: f32 = 31.0;
++const BARS_H: f32 = 18.0;
++const BAR: f32 = 3.0;
++const BAR_GAP: f32 = 2.0;
++
++/// The theme (docs/ADDONS.md, `colours`).
++pub struct Look {
++    text: COLORREF,
++    dim: COLORREF,
++    stroke: COLORREF,
++    accent: COLORREF,
++    red: COLORREF,
++    track: COLORREF,
++    light: bool,
++    s: f32,
++}
++
++impl Look {
++    pub fn new(colors: &[u32], light: bool, s: f32) -> Option<Look> {
++        let &[_panel, text, dim, stroke, accent, _blue, red, track, ..] = colors else { return None };
++        let [text, dim, stroke, accent, red, track] = [text, dim, stroke, accent, red, track].map(COLORREF);
++        Some(Look { text, dim, stroke, accent, red, track, light, s })
++    }
++
++    fn px(&self, v: f32) -> i32 {
++        (v * self.s).round() as i32
++    }
++
++    /// The accent, amber from `slow` ms on, red when much slower or lost.
++    fn color(&self, ms: i32, slow: i32) -> COLORREF {
++        match ms {
++            _ if bad(ms, slow) => self.red,
++            _ if ms < slow => self.accent,
++            _ if self.light => COLORREF(0x00_70B2),
++            _ => COLORREF(0x40_B0F0),
++        }
++    }
++}
++
++/// Lost, or two and a half times as slow as what the user calls slow.
++pub fn bad(ms: i32, slow: i32) -> bool {
++    ms == LOST || ms >= slow * 5 / 2
++}
++
++/// "34", "<1", "—" for no answer, "…" before the first.
++pub fn figure(ms: Option<i32>) -> String {
++    match ms {
++        None => "\u{2026}".into(),
++        Some(LOST) => "\u{2014}".into(),
++        Some(0) => "<1".into(),
++        Some(ms) => ms.to_string(),
++    }
++}
++
++/// With its unit, where there is a figure.
++pub fn with_unit(ms: Option<i32>) -> String {
++    if ms.is_some_and(|m| m != LOST) { format!("{} {}", figure(ms), tr("ms")) } else { figure(ms) }
++}
++
++// ---- text ---------------------------------------------------------------------------------------
++
++#[derive(Clone, Copy)]
++struct Font {
++    font: HFONT,
++    ascent: i32,
++}
++
++#[derive(Clone, Copy)]
++struct Fonts {
++    scale: f32,
++    name: Font,
++    big: Font,
++    meta: Font,
++    small: Font,
++}
++
++thread_local! {
++    static FONTS: RefCell<Option<Fonts>> = const { RefCell::new(None) };
++}
++
++fn fonts(s: f32) -> Fonts {
++    FONTS.with_borrow_mut(|kept| {
++        if let Some(f) = kept.filter(|f| f.scale == s) {
++            return f;
++        }
++        if let Some(old) = kept.take() {
++            crate::draw::forget_masks();
++            for f in [old.name, old.big, old.meta, old.small] {
++                let _ = unsafe { DeleteObject(HGDIOBJ(f.font.0)) };
++            }
++        }
++        let font = |px: f32, weight: i32, face: &str| {
++            let font = make_font((px * s).round() as i32, weight, face, "Segoe UI", 0);
++            Font { font, ascent: ascent(font) }
++        };
++        let (text, display) = ("Segoe UI Variable Text", "Segoe UI Variable Display");
++        *kept.insert(Fonts { scale: s, name: font(13.5, 600, text), big: font(31.0, 600, display), meta: font(12.5, 400, text), small: font(11.5, 400, text) })
++    })
++}
++
++fn ascent(font: HFONT) -> i32 {
++    unsafe {
++        let dc = CreateCompatibleDC(None);
++        let old = SelectObject(dc, HGDIOBJ(font.0));
++        let mut tm = TEXTMETRICW::default();
++        let _ = GetTextMetricsW(dc, &mut tm);
++        SelectObject(dc, old);
++        let _ = DeleteDC(dc);
++        tm.tmAscent
++    }
++}
++
++/// `text` as it fits in `room` px: whole, or shortened with "…".
++fn fit(text: &str, font: Font, light: bool, room: i32) -> Mask {
++    let full = line_mask(text, font.font, light);
++    if full.w <= room {
++        return full;
++    }
++    let cut = |end: usize| line_mask(&format!("{}\u{2026}", text[..end].trim_end()), font.font, light);
++    text.char_indices().rev().map(|(end, _)| cut(end)).find(|m| m.w <= room).unwrap_or_else(|| cut(0))
++}
++
++// ---- shapes -------------------------------------------------------------------------------------
++
++/// A drawn card: premultiplied 0xAARRGGBB.
++pub struct Card {
++    pub w: i32,
++    pub h: i32,
++    pub px: Vec<u32>,
++}
++
++impl Card {
++    fn blend(&mut self, x: i32, y: i32, c: COLORREF, a: u32) {
++        if x < 0 || y < 0 || x >= self.w || y >= self.h || a == 0 {
++            return;
++        }
++        let d = &mut self.px[(y * self.w + x) as usize];
++        let part = |from: u32, to: u32| (from * a + (*d >> to & 0xFF) * (255 - a)) / 255;
++        *d = part(255, 24) << 24 | part(c.0 & 0xFF, 16) << 16 | part(c.0 >> 8 & 0xFF, 8) << 8 | part(c.0 >> 16 & 0xFF, 0);
++    }
++
++    fn mask(&mut self, m: &Mask, x: i32, y: i32, c: COLORREF) {
++        for (i, &a) in m.a.iter().enumerate() {
++            self.blend(x + i as i32 % m.w, y + i as i32 / m.w, c, a.into());
++        }
++    }
++
++    /// A line of text in a line box `lh` px high from `top`.
++    fn text(&mut self, m: &Mask, x: i32, top: i32, lh: i32, c: COLORREF) {
++        self.mask(m, x, top + (lh - m.h) / 2, c);
++    }
++
++    /// An upright bar with round ends.
++    fn bar(&mut self, x: i32, y: i32, w: i32, h: i32, c: COLORREF) {
++        let r = w as f32 / 2.0;
++        for dy in 0..h {
++            // How far this row is above the upper end's centre, or under the lower one's.
++            let off = (r - (dy as f32 + 0.5)).max(dy as f32 + 0.5 - (h as f32 - r)).max(0.0);
++            for dx in 0..w {
++                let a = (r + 0.5 - off.hypot(dx as f32 + 0.5 - r)).clamp(0.0, 1.0);
++                self.blend(x + dx, y + dy, c, if off > 0.0 { (a * 255.0).round() as u32 } else { 255 });
++            }
++        }
++    }
++
++    /// The last answers, the newest on the right: higher is slower, a lost one is as high as can be.
++    fn bars(&mut self, log: &[i32], slow: i32, (x, y, h): (i32, i32, i32), (count, bar, gap): (usize, i32, i32), look: &Look) {
++        let shown = &log[log.len().saturating_sub(count)..];
++        // An even ping leaves room for a jump.
++        let top = shown.iter().copied().max().unwrap_or(0).max(40) as f32 * 1.3;
++        for i in 0..count {
++            let at = (i + shown.len()).checked_sub(count).map(|i| shown[i]);
++            let (bh, c) = match at {
++                None => (bar, look.track),
++                Some(LOST) => (h, look.red),
++                Some(ms) => (((0.12 + 0.88 * (ms as f32 / top).sqrt()) * h as f32).round() as i32, look.color(ms, slow)),
++            };
++            let bh = bh.clamp(bar, h);
++            self.bar(x + i as i32 * (bar + gap), y + h - bh, bar, bh, c);
++        }
++    }
++}
++
++/// A pulse, `n` x `n` coverage values, in lines as thin as those of the Components icons.
++pub fn icon(n: i32) -> Mask {
++    const SUB: i32 = 4;
++    const LINE: [(f32, f32); 6] = [(0.05, 0.55), (0.25, 0.55), (0.4, 0.12), (0.6, 0.9), (0.74, 0.55), (0.95, 0.55)];
++    let half = (1.25 / n as f32).max(0.085) / 2.0;
++    let ink = |x: f32, y: f32| {
++        LINE.windows(2).any(|l| {
++            let ((ax, ay), (bx, by)) = (l[0], l[1]);
++            let (dx, dy) = (bx - ax, by - ay);
++            let u = (((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
++            (ax + u * dx - x).hypot(ay + u * dy - y) < half
++        })
++    };
++    let at = |p: i32, s: i32| (p as f32 + (s as f32 + 0.5) / SUB as f32) / n as f32;
++    let cover = |i: i32| (0..SUB * SUB).filter(|s| ink(at(i % n, s % SUB), at(i / n, s / SUB))).count() as i32;
++    Mask { w: n, h: n, a: (0..n * n).map(|i| (cover(i) * 255 / (SUB * SUB)) as u8).collect() }
++}
++
++// ---- the card -----------------------------------------------------------------------------------
++
++fn loss(log: &[i32]) -> String {
++    let lost = log.iter().filter(|&&ms| ms == LOST).count();
++    let share = 100.0 * lost as f64 / log.len().max(1) as f64;
++    trf("loss {n}%", &[("n", &decimal(share, (share > 0.0 && share < 10.0) as usize))])
++}
++
++/// `servers`: the name of each and its answers. A ping is slow from `slow` ms on; `every`: seconds
++/// between two of them.
++pub fn card(name: &str, servers: &[(String, Vec<i32>)], slow: i32, every: u64, t: &Look) -> Card {
++    let (f, light) = (fonts(t.s), t.light);
++    let px = |v: f32| t.px(v);
++    let line = |text: &str, font: Font| line_mask(text, font.font, light);
++    let logs: Vec<Vec<i32>> = servers.iter().map(|s| s.1.clone()).collect();
++    let down = logs.iter().filter(|l| now(l) == Some(LOST)).count();
++    let state = match down {
++        _ if servers.is_empty() => tr("no servers"),
++        0 => tr("all answer"),
++        n => trf("no answer: {n}", &[("n", &n.to_string())]),
++    };
++    let state = line(&state, f.small);
++    let (pad, name_x) = (px(PAD_X), px(PAD_X) + px(ICON_SLOT) + px(ICON_GAP));
++    let w = (name_x + line(name, f.name).w + px(10.0) + state.w + pad).clamp(px(MIN_W), px(MAX_W));
++    let right = w - pad;
++    let title = fit(name, f.name, light, right - state.w - px(10.0) - name_x);
++
++    // From the top: the header, the figures, a line, the servers, the time under the bars.
++    let figures = px(PAD_TOP) + title.h + px(10.0);
++    let (figures_h, step) = (px(META_LINE) + px(2.0) + px(SMALL_LINE), px(META_LINE) + px(5.0) + px(BARS_H) + px(10.0));
++    let rule = figures + figures_h + px(10.0);
++    let first = rule + px(10.0);
++    let foot = first + step * servers.len() as i32 - if servers.is_empty() { 0 } else { px(10.0) } + px(6.0);
++    let h = foot + px(SMALL_LINE) + px(PAD_BOTTOM);
++    let mut cv = Card { w, h, px: filled((w * h) as usize, 0) };
++
++    let base = px(PAD_TOP) + f.name.ascent;
++    let n = px(16.0).max(8);
++    // The middle of a capital letter, which is seven tenths of the font's size high.
++    cv.mask(&icon(n), pad + (px(ICON_SLOT) - n) / 2, base - px(13.5 * 0.7 / 2.0) - n / 2, t.dim);
++    cv.mask(&title, name_x, base - f.name.ascent, t.text);
++    cv.mask(&state, right - state.w, base - f.small.ascent, if down > 0 { t.red } else { t.dim });
++
++    let color = |ms: Option<i32>| if ms.is_some_and(|ms| bad(ms, slow)) { t.red } else { t.text };
++    if !servers.is_empty() {
++        let worst = worst(&logs);
++        cv.text(&line(&with_unit(worst), f.big), pad, figures + figures_h - px(BIG_BOX), px(BIG_BOX), color(worst));
++    }
++    let came: Vec<i32> = logs.iter().flatten().copied().filter(|&ms| ms != LOST).collect();
++    if let Some(&most) = came.iter().max() {
++        let average = (came.iter().map(|&ms| f64::from(ms)).sum::<f64>() / came.len() as f64).round() as i32;
++        let both = trf("Average {level} · highest {max}", &[("level", &with_unit(Some(average))), ("max", &with_unit(Some(most)))]);
++        let (a, b) = both.split_once(" · ").unwrap_or((&both, ""));
++        let (a, b) = (line(a, f.meta), line(b, f.small));
++        cv.text(&a, right - a.w, figures, px(META_LINE), t.text);
++        cv.text(&b, right - b.w, figures + figures_h - px(SMALL_LINE), px(SMALL_LINE), t.dim);
++    }
++    for x in pad..right {
++        cv.blend(x, rule, t.stroke, 128);
++    }
++
++    // As many bars as there is room for, one px over it allowed; the figures stand in a column.
++    let (bar, gap) = (px(BAR).max(2), px(BAR_GAP).max(1));
++    let count = ((right - pad + gap + 1) / (bar + gap)) as usize;
++    let from = right - count as i32 * (bar + gap) + gap;
++    let pings: Vec<Mask> = logs.iter().map(|l| line(&with_unit(now(l)), f.meta)).collect();
++    let column = pings.iter().map(|m| m.w).max().unwrap_or(0);
++    for (i, ((name, log), ping)) in servers.iter().zip(&pings).enumerate() {
++        let y = first + step * i as i32;
++        cv.text(ping, right - ping.w, y, px(META_LINE), color(now(log)));
++        let lost = line(&loss(log), f.small);
++        let x = right - column - px(12.0) - lost.w;
++        cv.text(&lost, x, y, px(META_LINE), t.dim);
++        cv.text(&fit(name, f.meta, light, x - px(10.0) - pad), pad, y, px(META_LINE), t.text);
++        cv.bars(log, slow, (from, y + px(META_LINE) + px(5.0), px(BARS_H)), (count, bar, gap), t);
++    }
++    let minutes = ((count as u64 * every + 30) / 60).max(1);
++    cv.text(&line(&trf("{n} min ago", &[("n", &minutes.to_string())]), f.small), pad, foot, px(SMALL_LINE), t.dim);
++    let now_l = line(&tr("Now"), f.small);
++    cv.text(&now_l, right - now_l.w, foot, px(SMALL_LINE), t.text);
++    cv
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const ONYX: [u32; 8] = [0x1c1c1c, 0xf0f0f0, 0x9a9a9a, 0x3a3a3a, 0x40c8ff, 0xff9040, 0x4040f0, 0x303030];
++    const PEARL: [u32; 8] = [0xfafafa, 0x1a1a1a, 0x606060, 0xd0d0d0, 0xb86a00, 0xc06000, 0x2020c0, 0xdddddd];
++
++    fn some() -> Vec<(String, Vec<i32>)> {
++        let wave = |base: i32| (0..90).map(|i| if i % 31 == 30 { LOST } else { base + i * 7 % 11 }).collect::<Vec<_>>();
++        let mut slow = wave(70);
++        slow.extend([95, 140, 260, LOST, LOST]);
++        vec![("Cloudflare".into(), wave(20)), ("A server with quite a long name of its own".into(), slow), ("New".into(), vec![12, 14])]
++    }
++
++    fn count(c: &Card, color: u32) -> usize {
++        let argb = 0xFF00_0000 | (color & 0xFF) << 16 | color & 0xFF00 | color >> 16 & 0xFF;
++        c.px.iter().filter(|&&p| p == argb).count()
++    }
++
++    #[test]
++    fn it_is_as_wide_as_the_other_cards_and_as_high_as_its_servers() {
++        for s in [1.0, 1.25, 1.5, 2.0, 3.0] {
++            let look = Look::new(&ONYX, false, s).unwrap();
++            let c = |n: usize| card("Ping", &vec![("x".to_owned(), vec![20; 9]); n], 80, 1, &look);
++            let (none, one, eight) = (c(0), c(1), c(8));
++            assert_eq!([none.w, one.w, eight.w], [look.px(MIN_W); 3]);
++            assert!(none.h < one.h && one.h < eight.h);
++            assert!([none, one, eight].iter().all(|c| c.px.len() == (c.w * c.h) as usize));
++        }
++    }
++
++    #[test]
++    fn a_loss_is_red_and_an_even_ping_is_not() {
++        let look = Look::new(&ONYX, false, 1.0).unwrap();
++        let of = |log: Vec<i32>| card("Ping", &[("x".into(), log)], 80, 1, &look);
++        let (even, lost) = (of(vec![20; 60]), of([vec![20; 59], vec![LOST]].concat()));
++        assert_eq!(count(&even, ONYX[6]), 0);
++        assert!(count(&lost, ONYX[6]) > 10);
++        assert!(count(&even, ONYX[4]) > count(&lost, ONYX[4]));
++    }
++
++    #[test]
++    fn figures() {
++        assert_eq!([None, Some(LOST), Some(0), Some(34)].map(figure), ["\u{2026}", "\u{2014}", "<1", "34"]);
++        assert_eq!([None, Some(LOST), Some(34)].map(with_unit), ["\u{2026}", "\u{2014}", "34 ms"]);
++        assert_eq!([loss(&[]), loss(&[1, LOST]), loss(&[[1; 29].as_slice(), &[LOST]].concat())], ["loss 0%", "loss 50%", "loss 3.3%"]);
++        assert!(bad(LOST, 80) && bad(200, 80) && !bad(199, 80));
++    }
++
++    #[test]
++    fn the_icon_is_ink_inside_its_box() {
++        for n in [8, 13, 16, 24, 32, 48] {
++            let m = icon(n);
++            assert_eq!(m.a.len(), (n * n) as usize);
++            assert!(m.a.iter().any(|&a| a > 120), "{n}");
++        }
++    }
++
++    /// By hand: `CARDS=<folder> cargo test -- --ignored` writes the card of every language as a BMP.
++    #[test]
++    #[ignore]
++    fn cards_to_look_at() {
++        let folder = std::path::PathBuf::from(std::env::var("CARDS").unwrap());
++        let write = |file: String, c: &Card, ground: u32| {
++            let mut b = b"BM".to_vec();
++            for v in [54 + c.px.len() as u32 * 4, 0, 54, 40, c.w as u32, -c.h as u32, 1 | 32 << 16, 0, 0, 0, 0, 0, 0] {
++                b.extend(v.to_le_bytes());
++            }
++            for p in &c.px {
++                b.extend((0..4).map(|i| ((p >> (8 * i) & 0xFF) + (ground >> (8 * i) & 0xFF) * (255 - (p >> 24)) / 255) as u8));
++            }
++            std::fs::write(folder.join(file), b).unwrap();
++        };
++        for (code, _) in crate::lang::ALL {
++            unsafe { crate::words::bh_addon_words(code.as_ptr(), code.len(), std::ptr::null_mut(), 0) };
++            for (what, colors, light, s) in [("dark", &ONYX, false, 1.0), ("light", &PEARL, true, 1.0), ("large", &ONYX, false, 1.5)] {
++                write(format!("{code}-{what}.bmp"), &card(&tr("Ping"), &some(), 80, 1, &Look::new(colors, light, s).unwrap()), colors[0]);
++            }
++        }
++    }
++}
+diff --git a/addons/ping/src/lang.rs b/addons/ping/src/lang.rs
+new file mode 100644
+index 0000000..f2f3abf
+--- /dev/null
++++ b/addons/ping/src/lang.rs
+@@ -0,0 +1,26 @@
++//! The add-on's translations, as `words.rs` wants them.
++pub const ALL: [(&str, &str); 23] = [
++    ("bn", include_str!("../lang/bn.txt")),
++    ("cs", include_str!("../lang/cs.txt")),
++    ("de", include_str!("../lang/de.txt")),
++    ("en", include_str!("../lang/en.txt")),
++    ("es", include_str!("../lang/es.txt")),
++    ("fr", include_str!("../lang/fr.txt")),
++    ("hu", include_str!("../lang/hu.txt")),
++    ("id", include_str!("../lang/id.txt")),
++    ("it", include_str!("../lang/it.txt")),
++    ("ja", include_str!("../lang/ja.txt")),
++    ("ko", include_str!("../lang/ko.txt")),
++    ("nl", include_str!("../lang/nl.txt")),
++    ("pl", include_str!("../lang/pl.txt")),
++    ("pt-BR", include_str!("../lang/pt-BR.txt")),
++    ("ro", include_str!("../lang/ro.txt")),
++    ("ru", include_str!("../lang/ru.txt")),
++    ("sv", include_str!("../lang/sv.txt")),
++    ("th", include_str!("../lang/th.txt")),
++    ("tr", include_str!("../lang/tr.txt")),
++    ("uk", include_str!("../lang/uk.txt")),
++    ("vi", include_str!("../lang/vi.txt")),
++    ("zh-CN", include_str!("../lang/zh-CN.txt")),
++    ("zh-TW", include_str!("../lang/zh-TW.txt")),
++];
+diff --git a/addons/ping/src/lib.rs b/addons/ping/src/lib.rs
+new file mode 100644
+index 0000000..776f072
+--- /dev/null
++++ b/addons/ping/src/lib.rs
+@@ -0,0 +1,176 @@
++//! The official Ping add-on: pings the user's servers and says the slowest (or each) as a reading.
++//! BatteryHub shows it in the widgets' own style; the icon and the hover card, with a bar for every
++//! answer, are drawn here.
++#[path = "../../draw.rs"]
++mod draw;
++#[path = "../../shared.rs"]
++mod shared;
++#[path = "../../words.rs"]
++mod words;
++mod card;
++mod lang;
++mod ping;
++mod window;
++use draw::{Ask, Take};
++use ping::LOST;
++use shared::{Got, Host};
++use std::ffi::c_void;
++use std::sync::Mutex;
++use std::time::{Duration, Instant};
++use words::{n_, tr};
++
++/// How often the widget may change: the pace of the Components.
++const EVERY: Duration = Duration::from_secs(2);
++/// From this ping (ms) on it is slow, when nothing else is chosen.
++const SLOW: u32 = 80;
++
++/// When the hover card was drawn last: while it is open, every reading is said.
++static LOOKED: Mutex<Option<Instant>> = Mutex::new(None);
++
++fn slow() -> i32 {
++    shared::number("Slow", SLOW).clamp(1, 9999) as i32
++}
++
++/// The reading as BatteryHub takes it (docs/ADDONS.md, "Readings").
++fn reading(logs: &[Vec<i32>], each: bool, slow: i32) -> String {
++    let worst = ping::worst(logs);
++    // Room for the longest ping of late, so that the widget keeps its width.
++    let most = logs.iter().flat_map(|l| l.iter().rev().take(60)).copied().max().unwrap_or(0).max(10);
++    let wide = "8".repeat(most.to_string().len());
++    let (text, room) = match logs {
++        [] => (card::figure(Some(LOST)), String::new()),
++        _ if each => (logs.iter().map(|l| card::figure(ping::now(l))).collect::<Vec<_>>().join(" · "), vec![wide; logs.len()].join(" · ")),
++        _ => (card::with_unit(worst), format!("{wide} {}", tr("ms"))),
++    };
++    let fill = worst.map_or(0, |ms| if card::bad(ms, slow) { 100 } else { ms * 100 / (slow * 5 / 2).max(1) });
++    let hot = worst.is_some_and(|ms| card::bad(ms, slow));
++    format!(r#"{{"readings":[{{"widget":"ping","text":"{text}","fill":{fill},"hot":{hot},"room":["{room}"]}}]}}"#)
++}
++
++/// # Safety
++/// Called by BatteryHub with a valid folder and callbacks (see shared.rs).
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn bh_addon_run(folder: *const u16, len: usize, ctx: *mut c_void, poll: shared::Poll, emit: shared::Emit) {
++    shared::init(&unsafe { shared::folder(folder, len) }, &[]);
++    let host = Host { ctx, poll, emit };
++    shared::watch_panics("ping");
++    shared::log("ping", "started");
++    let mut said = String::new();
++    // The first answers are there after a moment.
++    let mut due = Instant::now() + Duration::from_millis(400);
++    ping::follow();
++    if host.say(&format!(r#"{{"menu":[{{"command":"servers","name":"{}","glyph":"E70F"}}]}}"#, n_("Servers..."))) {
++        loop {
++            match host.wait(due.saturating_duration_since(Instant::now()).as_millis() as u32 + 1) {
++                Got::End => break,
++                Got::Command(c) if c == "servers" => window::open(),
++                Got::Command(_) => {}
++                // The time has come, or a setting was changed: that shows at once.
++                Got::Nothing => {
++                    ping::follow();
++                    let timed = due <= Instant::now();
++                    if timed {
++                        due = Instant::now() + EVERY;
++                    }
++                    let logs: Vec<Vec<i32>> = ping::servers().iter().map(|s| s.log()).collect();
++                    let line = reading(&logs, shared::flag("Each", false), slow());
++                    // A card that is open shows more than the reading: it is drawn again with every one.
++                    let open = timed && LOOKED.lock().unwrap_or_else(|e| e.into_inner()).is_some_and(|t| t.elapsed() < EVERY * 3);
++                    if (line != said || open) && !host.say(&line) {
++                        break;
++                    }
++                    said = line;
++                }
++            }
++        }
++    }
++    window::close();
++    ping::end();
++}
++
++/// The icon and the hover card (docs/ADDONS.md, "Drawing").
++///
++/// # Safety
++/// `ask` is valid for the call.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn bh_addon_draw(ask: *const Ask, ctx: *mut c_void, take: Take) -> i32 {
++    let a = unsafe { &*ask };
++    match a.view {
++        2 => {
++            let Some(look) = card::Look::new(a.colors(), a.light != 0, a.scale) else { return 0 };
++            *LOOKED.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
++            let servers: Vec<_> = ping::servers().iter().map(|s| (s.name.clone(), s.log())).collect();
++            let c = card::card(a.name(), &servers, slow(), ping::every().as_secs(), &look);
++            let done = draw::hand(ctx, take, &c.px, (c.w, c.h), 0, 0, &[], false);
++            draw::give_back(c.px);
++            done
++        }
++        3 | 4 if a.h > 0 && a.h <= 256 => {
++            let px: Vec<u32> = card::icon(a.h).a.iter().map(|&a| a as u32 * 0x0101_0101).collect();
++            draw::hand(ctx, take, &px, (a.h, a.h), 0, 0, &[], false)
++        }
++        _ => 0,
++    }
++}
++
++const MANIFEST: &str = r#"{
++ "name":"Ping","description":"Ping of your servers, with a bar for every answer","icon":"E9D9",
++ "offers":{"settings":true,"shortcuts":false,"scroll":false,"show":true,"position":true,"lock":true,"hover":true,"click":false,"network":true},
++ "settings":[
++  {"kind":"cycle","key":"Each","glyph":"E90E","name":"On the taskbar","values":[0,1],"names":["The slowest","Each server"],"default":0},
++  {"kind":"cycle","key":"PingEvery","glyph":"E916","name":"Ping every","values":[1,2,5,10],"suffix":" s","default":1},
++  {"kind":"cycle","key":"Slow","glyph":"E7BA","name":"Slow from","values":[30,50,80,100,150],"suffix":" ms","default":80}],
++ "note":"The list of servers is in the menu: right-click a widget, Ping, Servers...",
++ "widgets":[{"key":"ping","name":"Ping","glyph":"E9D9","card":"sys:ping"}]}"#;
++
++/// What BatteryHub lists of this add-on (see src/addons/widget.rs).
++///
++/// # Safety
++/// `buf` has room for `cap` bytes.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn bh_addon_manifest(buf: *mut u8, cap: usize) -> usize {
++    let n = MANIFEST.len().min(cap);
++    unsafe { std::ptr::copy_nonoverlapping(MANIFEST.as_ptr(), buf, n) };
++    n
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn a_reading_is_said_in_batteryhubs_protocol() {
++        let logs = [vec![20, 21], vec![34], vec![120, LOST]];
++        assert_eq!(reading(&logs[..2], false, 80), r#"{"readings":[{"widget":"ping","text":"34 ms","fill":17,"hot":false,"room":["88 ms"]}]}"#);
++        assert_eq!(reading(&logs, true, 40), r#"{"readings":[{"widget":"ping","text":"21 · 34 · 120","fill":100,"hot":true,"room":["888 · 888 · 888"]}]}"#);
++        assert_eq!(reading(&[vec![LOST]], false, 80), r#"{"readings":[{"widget":"ping","text":"—","fill":100,"hot":true,"room":["88 ms"]}]}"#);
++        assert_eq!(reading(&[], false, 80), r#"{"readings":[{"widget":"ping","text":"—","fill":0,"hot":false,"room":[""]}]}"#);
++    }
++
++    /// Every text of the add-on is in every language, with its placeholders.
++    #[test]
++    fn every_language_is_complete() {
++        let pairs = |text: &'static str| text.lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split_once(" = ")).collect::<Vec<_>>();
++        let english = pairs(lang::ALL.iter().find(|l| l.0 == "en").unwrap().1);
++        for (code, text) in lang::ALL {
++            let here = pairs(text);
++            assert_eq!(here.iter().map(|p| p.0).collect::<Vec<_>>(), english.iter().map(|p| p.0).collect::<Vec<_>>(), "{code}");
++            for (key, said) in here {
++                assert!(!said.trim().is_empty(), "{code}: {key}");
++                for hole in ["{n}", "{level}", "{max}", " · "] {
++                    assert_eq!(key.contains(hole), said.contains(hole), "{code}: {key}");
++                }
++            }
++        }
++        let known = |t: &str| english.iter().any(|p| p.0 == t);
++        for source in [MANIFEST, include_str!("lib.rs"), include_str!("card.rs"), include_str!("window.rs")] {
++            for mark in ["tr(\"", "trf(\"", "n_(\"", "\"name\":\"", "\"description\":\"", "\"note\":\""] {
++                for part in source.split(mark).skip(1) {
++                    let text = part.split('"').next().unwrap();
++                    assert!(known(text) || !text.starts_with(|c: char| c.is_alphabetic() || c == '{') || text == "{}" || text.contains('\\'), "not in lang/en.txt: {text}");
++                }
++            }
++        }
++        assert!(["The slowest", "Each server"].into_iter().all(known));
++    }
++}
+diff --git a/addons/ping/src/ping.rs b/addons/ping/src/ping.rs
+new file mode 100644
+index 0000000..fdf3f6a
+--- /dev/null
++++ b/addons/ping/src/ping.rs
+@@ -0,0 +1,265 @@
++//! The servers, each pinged by a thread of its own, and what they answered.
++use crate::shared;
++use std::collections::VecDeque;
++use std::ffi::c_void;
++use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, ToSocketAddrs};
++use std::sync::atomic::{AtomicBool, Ordering};
++use std::sync::{Arc, Mutex, MutexGuard};
++use std::time::{Duration, Instant};
++use windows::Win32::Foundation::HANDLE;
++use windows::Win32::NetworkManagement::IpHelper::{ICMP_ECHO_REPLY, ICMPV6_ECHO_REPLY_LH, Icmp6CreateFile, Icmp6SendEcho2, IcmpCloseHandle, IcmpCreateFile, IcmpSendEcho};
++use windows::Win32::Networking::WinSock::{AF_INET6, SOCKADDR_IN6};
++
++/// An answer that did not come within `TIMEOUT`.
++pub const LOST: i32 = -1;
++const TIMEOUT: u32 = 1000;
++/// So many answers are kept of each server.
++const KEPT: usize = 300;
++/// So many servers there can be.
++pub const MOST: usize = 8;
++const FIRST: &str = "1.1.1.1\tCloudflare\t8.8.8.8\tGoogle\t9.9.9.9\tQuad9";
++/// What the list is kept as when the user has emptied it: nothing at all would be `FIRST` again.
++const NONE: &str = "-";
++const SETTING: &str = "Servers";
++
++pub struct Server {
++    pub host: String,
++    pub name: String,
++    log: Mutex<VecDeque<i32>>,
++    gone: AtomicBool,
++}
++
++impl Server {
++    pub fn log(&self) -> Vec<i32> {
++        lock(&self.log).iter().copied().collect()
++    }
++
++    fn take(&self, ms: i32) {
++        let mut log = lock(&self.log);
++        if log.len() >= KEPT {
++            log.pop_front();
++        }
++        log.push_back(ms);
++    }
++
++    fn run(&self) {
++        let mut found: Option<(IpAddr, Instant)> = None;
++        while !self.gone.load(Ordering::Relaxed) {
++            let began = Instant::now();
++            // The name is looked up again after a loss, and now and then: it may have moved.
++            if found.is_none_or(|f| f.1.elapsed().as_secs() >= 300) {
++                found = address(&self.host).map(|a| (a, Instant::now()));
++            }
++            let ms = found.and_then(|f| echo(f.0)).map_or(LOST, |ms| ms.min(9999) as i32);
++            if ms == LOST {
++                found = None;
++            }
++            self.take(ms);
++            // In short sleeps: it may be gone, or the user has chosen another pace.
++            while !self.gone.load(Ordering::Relaxed) {
++                let left = every().saturating_sub(began.elapsed());
++                if left.is_zero() {
++                    break;
++                }
++                std::thread::sleep(left.min(Duration::from_millis(500)));
++            }
++        }
++    }
++}
++
++pub fn every() -> Duration {
++    Duration::from_secs(shared::number("PingEvery", 1).clamp(1, 60).into())
++}
++
++fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
++    m.lock().unwrap_or_else(|e| e.into_inner())
++}
++
++/// What a server's ping is now. One lost answer is not an outage: the one before it counts.
++pub fn now(log: &[i32]) -> Option<i32> {
++    match log {
++        [.., before, LOST] => Some(*before),
++        _ => log.last().copied(),
++    }
++}
++
++/// The slowest server's ping; lost when any does not answer.
++pub fn worst(logs: &[Vec<i32>]) -> Option<i32> {
++    let all: Vec<i32> = logs.iter().filter_map(|l| now(l)).collect();
++    if all.contains(&LOST) { Some(LOST) } else { all.into_iter().max() }
++}
++
++// ---- the list -----------------------------------------------------------------------------------
++
++/// The servers and the text they were read from.
++static SERVERS: Mutex<(String, Vec<Arc<Server>>)> = Mutex::new((String::new(), Vec::new()));
++
++pub fn servers() -> Vec<Arc<Server>> {
++    lock(&SERVERS).1.clone()
++}
++
++/// "address<TAB>name" of each, one after the other.
++fn parse(text: &str) -> Vec<(String, String)> {
++    let parts: Vec<&str> = text.split('\t').map(str::trim).collect();
++    parts.chunks(2).map(|p| (host(p[0]), p.get(1).copied().unwrap_or_default().to_owned())).filter(|s| !s.0.is_empty() && s.0 != NONE).take(MOST).collect()
++}
++
++pub fn list() -> Vec<(String, String)> {
++    let kept = shared::setting(SETTING);
++    parse(if kept.is_empty() { FIRST } else { &kept })
++}
++
++pub fn keep(list: &[(String, String)]) {
++    if parse(&written(list)) != self::list() {
++        shared::keep(SETTING, &written(list));
++    }
++}
++
++fn written(list: &[(String, String)]) -> String {
++    let text = list.iter().filter(|s| !host(&s.0).is_empty()).map(|s| format!("{}\t{}", host(&s.0), s.1.replace(['\t', '\r', '\n'], " ").trim())).collect::<Vec<_>>().join("\t");
++    if text.is_empty() { NONE.to_owned() } else { text }
++}
++
++/// The address alone, also of a pasted link or one with a port.
++fn host(text: &str) -> String {
++    let t = text.trim();
++    let t = t.split_once("://").map_or(t, |t| t.1);
++    let t = t.split(['/', '?', '#', ' ', '\t']).next().unwrap_or_default();
++    // More than one colon: IPv6.
++    if t.matches(':').count() == 1 { t.split(':').next().unwrap_or_default().to_owned() } else { t.trim_matches(['[', ']']).to_owned() }
++}
++
++/// Pings what is on the list now. A server that stays on it keeps its answers.
++pub fn follow() {
++    let text = shared::setting(SETTING);
++    let mut all = lock(&SERVERS);
++    if all.0 == text && !all.1.is_empty() {
++        return;
++    }
++    let mut old = std::mem::take(&mut all.1);
++    all.0 = text;
++    for (host, name) in list() {
++        let name = if name.is_empty() { host.clone() } else { name };
++        let kept = old.iter().position(|s| s.host == host).map(|i| old.swap_remove(i));
++        all.1.push(match kept {
++            Some(s) if s.name == name => s,
++            kept => {
++                let log = kept.map(|s| {
++                    s.gone.store(true, Ordering::Relaxed);
++                    s.log().into()
++                });
++                let s = Arc::new(Server { host, name, log: Mutex::new(log.unwrap_or_default()), gone: AtomicBool::new(false) });
++                let of = s.clone();
++                let _ = std::thread::Builder::new().name("ping".into()).spawn(move || of.run());
++                s
++            }
++        });
++    }
++    old.iter().for_each(|s| s.gone.store(true, Ordering::Relaxed));
++}
++
++/// The add-on ends. A thread that still waits for an answer ends after it (the DLL stays loaded).
++pub fn end() {
++    let mut all = lock(&SERVERS);
++    all.1.drain(..).for_each(|s| s.gone.store(true, Ordering::Relaxed));
++}
++
++// ---- one ping -----------------------------------------------------------------------------------
++
++/// IPv4 where there is a choice.
++fn address(host: &str) -> Option<IpAddr> {
++    if let Ok(a) = host.parse() {
++        return Some(a);
++    }
++    let all: Vec<IpAddr> = (host, 0).to_socket_addrs().ok()?.map(|a| a.ip()).collect();
++    all.iter().find(|a| a.is_ipv4()).or(all.first()).copied()
++}
++
++struct Icmp(HANDLE);
++
++impl Drop for Icmp {
++    fn drop(&mut self) {
++        let _ = unsafe { IcmpCloseHandle(self.0) };
++    }
++}
++
++/// The milliseconds the answer took; none when there was none.
++fn echo(to: IpAddr) -> Option<u32> {
++    match to {
++        IpAddr::V4(a) => echo4(a),
++        IpAddr::V6(a) => echo6(a),
++    }
++}
++
++const DATA: [u8; 32] = *b"abcdefghijklmnopqrstuvwabcdefghi";
++/// Room for a reply, its data and an error message; aligned for the structures in it.
++type Reply = [u64; 32];
++
++fn echo4(to: Ipv4Addr) -> Option<u32> {
++    let mut reply: Reply = [0; 32];
++    unsafe {
++        let icmp = Icmp(IcmpCreateFile().ok()?);
++        let n = IcmpSendEcho(icmp.0, u32::from_ne_bytes(to.octets()), DATA.as_ptr().cast(), DATA.len() as u16, None, reply.as_mut_ptr().cast(), size_of::<Reply>() as u32, TIMEOUT);
++        let r = &*reply.as_ptr().cast::<ICMP_ECHO_REPLY>();
++        (n > 0 && r.Status == 0).then_some(r.RoundTripTime)
++    }
++}
++
++fn echo6(to: Ipv6Addr) -> Option<u32> {
++    let mut reply: Reply = [0; 32];
++    let from = SOCKADDR_IN6 { sin6_family: AF_INET6, ..Default::default() };
++    let mut dest = from;
++    dest.sin6_addr.u.Byte = to.octets();
++    unsafe {
++        let icmp = Icmp(Icmp6CreateFile().ok()?);
++        let n = Icmp6SendEcho2(icmp.0, None, None, None, &from, &dest, DATA.as_ptr().cast::<c_void>(), DATA.len() as u16, None, reply.as_mut_ptr().cast(), size_of::<Reply>() as u32, TIMEOUT);
++        let r = &*reply.as_ptr().cast::<ICMPV6_ECHO_REPLY_LH>();
++        (n > 0 && r.Status == 0).then_some(r.RoundTripTime)
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn the_address_is_found_in_what_was_pasted() {
++        for (text, is) in [("https://example.com/a?b=1", "example.com"), ("1.1.1.1:443", "1.1.1.1"), ("  8.8.8.8 ", "8.8.8.8"), ("2606:4700::1111", "2606:4700::1111"), ("[::1]", "::1"), ("example.com#x", "example.com"), ("", "")] {
++            assert_eq!(host(text), is, "{text}");
++        }
++    }
++
++    #[test]
++    fn the_list_comes_back_as_it_was_kept() {
++        let own = |a: &str, n: &str| (a.to_owned(), n.to_owned());
++        assert_eq!(parse(FIRST).len(), 3);
++        let list = vec![own("1.1.1.1", ""), own("example.com", "My = server"), own("::1", "x")];
++        assert_eq!(parse(&written(&list)), list);
++        // Without an address it is no server; a tab in a name does not make two of it.
++        assert_eq!(parse(&written(&[own(" ", "x"), own("a.b", "c\td")])), [own("a.b", "c d")]);
++        // An emptied list stays empty.
++        assert!(!written(&[]).is_empty() && parse(&written(&[])).is_empty());
++        assert_eq!(parse(&written(&vec![own("a.b", "n"); 20])).len(), MOST);
++    }
++
++    #[test]
++    fn one_lost_answer_is_not_an_outage() {
++        assert_eq!(now(&[]), None);
++        assert_eq!(now(&[LOST]), Some(LOST));
++        assert_eq!(now(&[20, LOST]), Some(20));
++        assert_eq!(now(&[20, LOST, LOST]), Some(LOST));
++        assert_eq!(now(&[LOST, 30]), Some(30));
++        assert_eq!(worst(&[vec![20], vec![], vec![35, LOST]]), Some(35));
++        assert_eq!(worst(&[vec![20], vec![LOST, LOST]]), Some(LOST));
++        assert_eq!(worst(&[vec![]]), None);
++    }
++
++    #[test]
++    fn this_pc_answers() {
++        assert!(echo(IpAddr::V4(Ipv4Addr::LOCALHOST)).is_some_and(|ms| ms < 100));
++        // A VPN may leave IPv6 unanswered, also here: then it is lost.
++        assert!(echo(IpAddr::V6(Ipv6Addr::LOCALHOST)).is_none_or(|ms| ms < 100));
++        assert!(address("localhost").is_some_and(|a| a.is_loopback()));
++        assert!(address("no such name.invalid").is_none());
++    }
++}
+diff --git a/addons/ping/src/window.rs b/addons/ping/src/window.rs
+new file mode 100644
+index 0000000..ec673b9
+--- /dev/null
++++ b/addons/ping/src/window.rs
+@@ -0,0 +1,305 @@
++//! The list of servers, to change it: a small window in Windows' light or dark theme, a line for
++//! each of the eight there can be. What is typed is kept when a field is left and on closing; a
++//! line without an address is no server.
++use crate::draw::make_font;
++use crate::ping;
++use crate::words::tr;
++use std::cell::RefCell;
++use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
++use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
++use windows::Win32::Graphics::Dwm::{DWMWA_USE_IMMERSIVE_DARK_MODE, DwmSetWindowAttribute};
++use windows::Win32::Graphics::Gdi::*;
++use windows::Win32::System::LibraryLoader::GetModuleHandleW;
++use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
++use windows::Win32::UI::HiDpi::{AdjustWindowRectExForDpi, GetDpiForWindow};
++use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
++use windows::Win32::UI::WindowsAndMessaging::*;
++use windows::core::{HSTRING, PCWSTR, w};
++
++const CLASS: PCWSTR = w!("BatteryHub.Ping.Servers");
++const STYLE: WINDOW_STYLE = WINDOW_STYLE(WS_CAPTION.0 | WS_SYSMENU.0 | WS_CLIPCHILDREN.0);
++const EM_LIMITTEXT: u32 = 0xC5;
++const EM_SETSEL: u32 = 0xB1;
++/// The two columns: where they begin and how wide they are, at 100 %.
++const COLUMNS: [(f32, f32); 2] = [(16.0, 170.0), (192.0, 142.0)];
++const WIDTH: f32 = 350.0;
++const HEAD: f32 = 12.0;
++const HEAD_H: f32 = 18.0;
++const TOP: f32 = 36.0;
++const STEP: f32 = 34.0;
++const FIELD: f32 = 28.0;
++
++struct State {
++    s: f32,
++    dark: bool,
++    /// The address and the name of each line.
++    edits: Vec<HWND>,
++    text: HFONT,
++    small: HFONT,
++    ground: HBRUSH,
++    field: HBRUSH,
++}
++
++thread_local! {
++    static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
++}
++
++fn with<R>(f: impl FnOnce(&mut State) -> R) -> Option<R> {
++    STATE.with(|s| s.try_borrow_mut().ok().and_then(|mut s| s.as_mut().map(f)))
++}
++
++impl State {
++    fn px(&self, v: f32) -> i32 {
++        (v * self.s).round() as i32
++    }
++
++    fn field(&self, i: usize) -> RECT {
++        let (x, w) = COLUMNS[i % 2];
++        let top = self.px(TOP + STEP * (i / 2) as f32);
++        RECT { left: self.px(x), top, right: self.px(x + w), bottom: top + self.px(FIELD) }
++    }
++
++    /// The colours of the text, dim text, the ground and a field.
++    fn colors(&self) -> [COLORREF; 4] {
++        if self.dark { [0xFFFFFF, 0xA5A5A5, 0x202020, 0x303030] } else { [0x1A1A1A, 0x606060, 0xF3F3F3, 0xFFFFFF] }.map(COLORREF)
++    }
++
++    /// For the DPI and the theme there are now.
++    fn dress(&mut self, hwnd: HWND) {
++        unsafe {
++            self.drop_tools();
++            self.s = GetDpiForWindow(hwnd).max(96) as f32 / 96.0;
++            self.dark = dark();
++            let on = self.dark as i32;
++            let _ = DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, (&on as *const i32).cast(), 4);
++            let font = |px: f32| make_font((px * self.s).round() as i32, 400, "Segoe UI Variable Text", "Segoe UI", 0);
++            (self.text, self.small) = (font(13.0), font(11.5));
++            let [_, _, ground, field] = self.colors();
++            (self.ground, self.field) = (CreateSolidBrush(ground), CreateSolidBrush(field));
++            for (i, &e) in self.edits.iter().enumerate() {
++                let r = self.field(i);
++                let (side, h) = (self.px(8.0), self.px(18.0));
++                let _ = MoveWindow(e, r.left + side, r.top + (r.bottom - r.top - h) / 2, r.right - r.left - 2 * side, h, true);
++                SendMessageW(e, WM_SETFONT, Some(WPARAM(self.text.0 as usize)), Some(LPARAM(1)));
++            }
++            let _ = InvalidateRect(Some(hwnd), None, true);
++        }
++    }
++
++    fn drop_tools(&mut self) {
++        for o in [self.text.0, self.small.0, self.ground.0, self.field.0] {
++            if !o.is_null() {
++                let _ = unsafe { DeleteObject(HGDIOBJ(o)) };
++            }
++        }
++    }
++
++    fn paint(&self, dc: HDC, all: RECT) {
++        let [_, dim, ..] = self.colors();
++        unsafe {
++            FillRect(dc, &all, self.ground);
++            SetBkMode(dc, TRANSPARENT);
++            SetTextColor(dc, dim);
++            let old = SelectObject(dc, HGDIOBJ(self.small.0));
++            for ((x, w), text) in COLUMNS.into_iter().zip([tr("Address"), tr("Name")]) {
++                let mut r = RECT { left: self.px(x), top: self.px(HEAD), right: self.px(x + w), bottom: self.px(HEAD + HEAD_H) };
++                DrawTextW(dc, &mut text.encode_utf16().collect::<Vec<_>>(), &mut r, DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
++            }
++            SelectObject(dc, old);
++            for i in 0..2 * ping::MOST {
++                FillRect(dc, &self.field(i), self.field);
++            }
++        }
++    }
++
++    fn typed(&self) -> Vec<(String, String)> {
++        let all: Vec<String> = self.edits.iter().map(|&e| text_of(e)).collect();
++        all.chunks(2).map(|l| (l[0].clone(), l[1].clone())).collect()
++    }
++}
++
++fn text_of(edit: HWND) -> String {
++    let mut buf = [0u16; 300];
++    let n = unsafe { GetWindowTextW(edit, &mut buf) }.max(0) as usize;
++    String::from_utf16_lossy(&buf[..n])
++}
++
++fn dark() -> bool {
++    let (mut light, mut size) = (1u32, 4u32);
++    let key = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize");
++    let _ = unsafe { RegGetValueW(HKEY_CURRENT_USER, key, w!("AppsUseLightTheme"), RRF_RT_REG_DWORD, None, Some((&mut light as *mut u32).cast()), Some(&mut size)) };
++    light == 0
++}
++
++static OPEN: AtomicIsize = AtomicIsize::new(0);
++static BUSY: AtomicBool = AtomicBool::new(false);
++
++/// Opens the window on a thread of its own, or brings it to the front.
++pub fn open() {
++    let there = OPEN.load(Ordering::Relaxed);
++    if there != 0 {
++        let _ = unsafe { SetForegroundWindow(HWND(there as *mut _)) };
++    } else if !BUSY.swap(true, Ordering::Relaxed) {
++        std::thread::spawn(|| {
++            if let Err(e) = live(true) {
++                crate::shared::log("ping", &format!("the list of servers did not open: {e}"));
++            }
++            BUSY.store(false, Ordering::Relaxed);
++        });
++    }
++}
++
++/// The add-on ends: the window goes, too.
++pub fn close() {
++    let there = OPEN.load(Ordering::Relaxed);
++    if there != 0 {
++        let _ = unsafe { PostMessageW(Some(HWND(there as *mut _)), WM_CLOSE, WPARAM(0), LPARAM(0)) };
++    }
++}
++
++fn live(show: bool) -> windows::core::Result<()> {
++    unsafe {
++        let module = GetModuleHandleW(None)?.into();
++        // BatteryHub's own icon: the DLL is in its process.
++        let icon = LoadIconW(Some(module), PCWSTR(std::ptr::without_provenance(1))).unwrap_or_default();
++        let class = WNDCLASSW { lpfnWndProc: Some(proc_), hInstance: module, hCursor: LoadCursorW(None, IDC_ARROW)?, hIcon: icon, lpszClassName: CLASS, ..Default::default() };
++        RegisterClassW(&class);
++        let done = run(module, show);
++        // Another file of this add-on may be loaded later: its window needs its own procedure.
++        let _ = UnregisterClassW(CLASS, Some(module));
++        done
++    }
++}
++
++unsafe fn run(module: windows::Win32::Foundation::HINSTANCE, show: bool) -> windows::core::Result<()> {
++    unsafe {
++        let mut at = POINT::default();
++        let _ = GetCursorPos(&mut at);
++        let title = HSTRING::from(format!("BatteryHub \u{b7} {}", tr("Servers")));
++        // On the monitor the mouse is on; its place and size follow when its DPI is known.
++        let hwnd = CreateWindowExW(WS_EX_CONTROLPARENT, CLASS, &title, STYLE, at.x, at.y, 100, 100, None, None, Some(module), None)?;
++        let list = ping::list();
++        let mut edits = Vec::new();
++        for i in 0..2 * ping::MOST {
++            let text = list.get(i / 2).map(|s| if i % 2 == 0 { s.0.as_str() } else { s.1.as_str() }).unwrap_or_default();
++            let style = WS_CHILD | WS_VISIBLE | WS_TABSTOP | WINDOW_STYLE(ES_AUTOHSCROLL as u32);
++            let e = CreateWindowExW(WINDOW_EX_STYLE(0), w!("EDIT"), &HSTRING::from(text), style, 0, 0, 10, 10, Some(hwnd), Some(HMENU((100 + i) as *mut _)), Some(module), None)?;
++            SendMessageW(e, EM_LIMITTEXT, Some(WPARAM(if i % 2 == 0 { 250 } else { 40 })), None);
++            edits.push(e);
++        }
++        let first = edits[0];
++        let mut state = State { s: 1.0, dark: false, edits, text: HFONT::default(), small: HFONT::default(), ground: HBRUSH::default(), field: HBRUSH::default() };
++        state.dress(hwnd);
++        let mut r = RECT { left: 0, top: 0, right: state.px(WIDTH), bottom: state.px(TOP + STEP * ping::MOST as f32 + 10.0) };
++        STATE.set(Some(state));
++        let _ = AdjustWindowRectExForDpi(&mut r, STYLE, false, WS_EX_CONTROLPARENT, GetDpiForWindow(hwnd));
++        let (w, h) = (r.right - r.left, r.bottom - r.top);
++        let mut m = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
++        let _ = GetMonitorInfoW(MonitorFromPoint(at, MONITOR_DEFAULTTONEAREST), &mut m);
++        let free = m.rcWork;
++        let place = |at: i32, size: i32, from: i32, to: i32| (at - size / 2).min(to - size - 8).max(from + 8);
++        let _ = SetWindowPos(hwnd, None, place(at.x, w, free.left, free.right), place(at.y, h, free.top, free.bottom), w, h, SWP_NOZORDER | SWP_NOACTIVATE);
++        OPEN.store(hwnd.0 as isize, Ordering::Relaxed);
++        if show {
++            let _ = ShowWindow(hwnd, SW_SHOW);
++            let _ = SetForegroundWindow(hwnd);
++            let _ = SetFocus(Some(first));
++        } else {
++            let _ = PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
++        }
++        let mut msg = MSG::default();
++        while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
++            // Tab, Enter and Esc.
++            if !IsDialogMessageW(hwnd, &msg).as_bool() {
++                let _ = TranslateMessage(&msg);
++                DispatchMessageW(&msg);
++            }
++        }
++        if let Some(mut s) = STATE.take() {
++            s.drop_tools();
++        }
++        Ok(())
++    }
++}
++
++/// Keeps what is typed now.
++fn save() {
++    if let Some(list) = with(|s| s.typed()) {
++        ping::keep(&list);
++    }
++}
++
++extern "system" fn proc_(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
++    unsafe {
++        match msg {
++            WM_COMMAND => {
++                match ((wp.0 >> 16) as u32, (wp.0 & 0xFFFF) as i32) {
++                    (EN_KILLFOCUS, 100..) => save(),
++                    (0, id) if id == IDOK.0 || id == IDCANCEL.0 => _ = PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0)),
++                    _ => {}
++                }
++                LRESULT(0)
++            }
++            WM_CTLCOLOREDIT => {
++                let dc = HDC(wp.0 as *mut _);
++                let brush = with(|s| {
++                    let [text, _, _, field] = s.colors();
++                    SetTextColor(dc, text);
++                    SetBkColor(dc, field);
++                    s.field
++                });
++                brush.map_or_else(|| DefWindowProcW(hwnd, msg, wp, lp), |b| LRESULT(b.0 as isize))
++            }
++            // Beside the text, but still on its field.
++            WM_LBUTTONDOWN => {
++                let at = POINT { x: (lp.0 & 0xFFFF) as i16 as i32, y: (lp.0 >> 16 & 0xFFFF) as i16 as i32 };
++                let hit = with(|s| (0..s.edits.len()).find(|&i| PtInRect(&s.field(i), at).as_bool()).map(|i| s.edits[i])).flatten();
++                if let Some(e) = hit {
++                    let _ = SetFocus(Some(e));
++                    SendMessageW(e, EM_SETSEL, Some(WPARAM(usize::MAX)), Some(LPARAM(-1)));
++                }
++                LRESULT(0)
++            }
++            WM_ERASEBKGND => LRESULT(1),
++            WM_PAINT => {
++                let mut ps = PAINTSTRUCT::default();
++                let dc = BeginPaint(hwnd, &mut ps);
++                let mut all = RECT::default();
++                let _ = GetClientRect(hwnd, &mut all);
++                with(|s| s.paint(dc, all));
++                let _ = EndPaint(hwnd, &ps);
++                LRESULT(0)
++            }
++            WM_DPICHANGED => {
++                let r = &*(lp.0 as *const RECT);
++                let _ = SetWindowPos(hwnd, None, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE);
++                with(|s| s.dress(hwnd));
++                LRESULT(0)
++            }
++            WM_SETTINGCHANGE => {
++                with(|s| if s.dark != dark() { s.dress(hwnd) });
++                LRESULT(0)
++            }
++            WM_CLOSE => {
++                save();
++                let _ = DestroyWindow(hwnd);
++                LRESULT(0)
++            }
++            WM_DESTROY => {
++                OPEN.store(0, Ordering::Relaxed);
++                PostQuitMessage(0);
++                LRESULT(0)
++            }
++            _ => DefWindowProcW(hwnd, msg, wp, lp),
++        }
++    }
++}
++
++#[cfg(test)]
++#[test]
++fn the_window_opens_and_closes_again() {
++    for _ in 0..2 {
++        live(false).unwrap();
++        assert_eq!(OPEN.load(Ordering::Relaxed), 0);
++    }
++}
+diff --git a/build-release.ps1 b/build-release.ps1
+index aeac96e..5651b34 100644
+--- a/build-release.ps1
++++ b/build-release.ps1
+@@ -35,7 +35,7 @@ $setups = @{}
+ # The official add-ons (addons\) are built first: BatteryHub is built knowing their checksums, so an
+ # add-on installed from a file can be checked to be the real one.
+ $arch = @{ 'x86_64-pc-windows-msvc' = 'x64'; 'aarch64-pc-windows-msvc' = 'aarch64' }
+-$addons = @{ music = 'Music'; microphone = 'Microphone'; components = 'Components' }
++$addons = @{ music = 'Music'; microphone = 'Microphone'; components = 'Components'; ping = 'Ping' }
+ # The add-ons of the earlier versions: this BatteryHub still takes them, with a warning.
+ $now = 'v' + ((Get-Content VERSION -Raw).Trim() -replace '\.0$', '')
+ $env:BH_ADDON_OLDER = (Get-ChildItem addons\dist -Directory -ErrorAction SilentlyContinue | Where-Object Name -ne $now | Sort-Object { [version]$_.Name.TrimStart('v') } | ForEach-Object {
+diff --git a/docs/ADDONS.md b/docs/ADDONS.md
+index a08fefa..bf3a2a5 100644
+--- a/docs/ADDONS.md
++++ b/docs/ADDONS.md
+@@ -410,7 +410,7 @@ The official add-ons say and read the same lines, but are DLLs that BatteryHub d
+ code, settings, texts and pictures are in them: a test keeps BatteryHub's own code free of them. They
+ export
+ 
+-- `bh_addon_manifest`: the manifest, with its `name`, `description` and `icon`. BatteryHub's own list of the three is
++- `bh_addon_manifest`: the manifest, with its `name`, `description` and `icon`. BatteryHub's own list of the four is
+   only for showing those that are not installed yet;
+ - `bh_addon_run`: the add-on, on a thread of its own, with one function to wait for a line and one
+   to say a line;
+diff --git a/lang/bn.txt b/lang/bn.txt
+index e7c0fb5..97a117a 100644
+--- a/lang/bn.txt
++++ b/lang/bn.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = ব্যবহার অনেক আলাদা: {short} থেকে {long}, গড়ে {rate}।
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = স্তরের হঠাৎ লাফ (যে ডিভাইস সাধারণত ছোট ধাপে বদলায় তাতে একবারে 10%-এর বেশি) ব্যবহার হিসেবে গোনা হয় না। তিন বা তার বেশি সেশন থাকলে, যেটি স্বাভাবিকের চেয়ে তিন গুণের বেশি দ্রুত বা ধীরে খরচ করে সেটি বাদ যায়। বাকিগুলো তবুও অনেক আলাদা হলে বাকি সময় তার পরিসরসহ দেখানো হয়।
+ Translate the add-on: a file for each language = অ্যাড-অন অনুবাদ করুন: প্রতিটি ভাষার জন্য একটি ফাইল
++Ping = পিং
++Ping of your servers, with a bar for every answer = আপনার সার্ভারগুলোর পিং, প্রতিটি উত্তরের জন্য একটি বার
+diff --git a/lang/cs.txt b/lang/cs.txt
+index 2810b10..1be6ba2 100644
+--- a/lang/cs.txt
++++ b/lang/cs.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = Spotřeba se hodně liší: od {short} do {long}, průměrně {rate}.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = Náhlý skok úrovně (více než 10 % najednou u zařízení, které se obvykle mění po malých krocích) se nepočítá jako spotřeba. Od tří relací se vynechá ta, která vybíjí více než třikrát rychleji nebo pomaleji než obvykle. Pokud se zbytek stále hodně liší, zbývající čas se uvádí s rozsahem.
+ Translate the add-on: a file for each language = Přeložit doplněk: soubor pro každý jazyk
++Ping = Ping
++Ping of your servers, with a bar for every answer = Ping vašich serverů s proužkem pro každou odpověď
+diff --git a/lang/de.txt b/lang/de.txt
+index 4986888..6bcf628 100644
+--- a/lang/de.txt
++++ b/lang/de.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = Der Verbrauch schwankt stark: zwischen {short} und {long}, im Mittel {rate}.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = Ein plötzlicher Sprung des Ladestands (mehr als 10 % auf einmal bei einem Gerät, das sich sonst in kleinen Schritten ändert) zählt nicht als Verbrauch. Ab drei Sitzungen wird eine, die über dreimal schneller oder langsamer entlädt als üblich, weggelassen. Weicht der Rest noch stark ab, wird die Restzeit mit ihrer Spanne angegeben.
+ Translate the add-on: a file for each language = Add-on übersetzen: eine Datei für jede Sprache
++Ping = Ping
++Ping of your servers, with a bar for every answer = Ping Ihrer Server mit einem Balken für jede Antwort
+diff --git a/lang/en.txt b/lang/en.txt
+index c6ac27f..4b99750 100644
+--- a/lang/en.txt
++++ b/lang/en.txt
+@@ -939,3 +939,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = Use varies a lot: between {short} and {long}, at {rate} on average.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range.
+ Translate the add-on: a file for each language = Translate the add-on: a file for each language
++Ping = Ping
++Ping of your servers, with a bar for every answer = Ping of your servers, with a bar for every answer
+diff --git a/lang/es.txt b/lang/es.txt
+index 0aa17e1..b7867c1 100644
+--- a/lang/es.txt
++++ b/lang/es.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = El uso varía mucho: entre {short} y {long}, {rate} de media.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = Un salto repentino del nivel (más del 10 % de golpe en un dispositivo que suele cambiar a pasos pequeños) no cuenta como uso. Con tres sesiones o más, se descarta la que gasta más de tres veces más rápido o más lento de lo habitual. Si el resto aún difiere mucho, el tiempo restante se da con su intervalo.
+ Translate the add-on: a file for each language = Traducir el complemento: un archivo por idioma
++Ping = Ping
++Ping of your servers, with a bar for every answer = Ping de tus servidores, con una barra por cada respuesta
+diff --git a/lang/fr.txt b/lang/fr.txt
+index 9bc52d9..fca7c44 100644
+--- a/lang/fr.txt
++++ b/lang/fr.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = L'usage varie beaucoup : entre {short} et {long}, {rate} en moyenne.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = Un saut soudain du niveau (plus de 10 % d'un coup sur un appareil qui évolue d'habitude par petits pas) ne compte pas comme une utilisation. À partir de trois sessions, celle qui décharge plus de trois fois plus vite ou plus lentement que d'habitude est écartée. Si le reste diffère encore beaucoup, le temps restant est donné avec sa plage.
+ Translate the add-on: a file for each language = Traduire l’extension : un fichier par langue
++Ping = Ping
++Ping of your servers, with a bar for every answer = Le ping de vos serveurs, avec une barre par réponse
+diff --git a/lang/hu.txt b/lang/hu.txt
+index 63fb727..847285b 100644
+--- a/lang/hu.txt
++++ b/lang/hu.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = A használat nagyon eltérő: {short} és {long} között, átlagosan {rate}.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = A szint hirtelen ugrása (egyszerre több mint 10% olyan eszköznél, amely általában kis lépésekben változik) nem számít használatnak. Legalább három munkamenetnél kimarad az, amely a szokásosnál több mint háromszor gyorsabban vagy lassabban merít. Ha a többi még mindig nagyon eltér, a hátralévő idő a tartományával együtt jelenik meg.
+ Translate the add-on: a file for each language = A bővítmény fordítása: egy fájl minden nyelvhez
++Ping = Ping
++Ping of your servers, with a bar for every answer = A szerverei pingje, minden válaszhoz egy sávval
+diff --git a/lang/id.txt b/lang/id.txt
+index 9071ea8..0437b11 100644
+--- a/lang/id.txt
++++ b/lang/id.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = Pemakaian sangat bervariasi: antara {short} dan {long}, rata-rata {rate}.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = Lompatan level mendadak (lebih dari 10% sekaligus pada perangkat yang biasanya berubah sedikit demi sedikit) tidak dihitung sebagai pemakaian. Dengan tiga sesi atau lebih, sesi yang menguras lebih dari tiga kali lebih cepat atau lebih lambat dari biasanya diabaikan. Jika sisanya masih sangat berbeda, sisa waktu diberikan beserta rentangnya.
+ Translate the add-on: a file for each language = Terjemahkan add-on: satu file untuk tiap bahasa
++Ping = Ping
++Ping of your servers, with a bar for every answer = Ping server Anda, dengan satu batang untuk setiap jawaban
+diff --git a/lang/it.txt b/lang/it.txt
+index d303f68..a8063c1 100644
+--- a/lang/it.txt
++++ b/lang/it.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = L'uso varia molto: tra {short} e {long}, in media {rate}.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = Un salto improvviso del livello (oltre il 10% in una volta su un dispositivo che di solito cambia a piccoli passi) non conta come uso. Con tre o più sessioni, quella che consuma oltre tre volte più in fretta o più lentamente del solito viene esclusa. Se il resto differisce ancora molto, il tempo rimanente è indicato con il suo intervallo.
+ Translate the add-on: a file for each language = Traduci il componente aggiuntivo: un file per ogni lingua
++Ping = Ping
++Ping of your servers, with a bar for every answer = Il ping dei tuoi server, con una barra per ogni risposta
+diff --git a/lang/ja.txt b/lang/ja.txt
+index 3ceb403..72b7427 100644
+--- a/lang/ja.txt
++++ b/lang/ja.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = 使用量の差が大きいです: {short} から {long}、平均 {rate}。
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = 残量の急な変化 (普段は少しずつ変わるデバイスで一度に 10% を超えるもの) は使用量に数えません。セッションが 3 つ以上あるとき、普段より 3 倍を超えて速い、または遅いものは除きます。残りの差がまだ大きい場合は、残り時間を範囲つきで示します。
+ Translate the add-on: a file for each language = アドオンを翻訳: 言語ごとに 1 ファイル
++Ping = Ping
++Ping of your servers, with a bar for every answer = サーバーの Ping を応答ごとのバーで表示
+diff --git a/lang/ko.txt b/lang/ko.txt
+index 8e3265d..f42a6a3 100644
+--- a/lang/ko.txt
++++ b/lang/ko.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = 사용량 차이가 큽니다: {short}~{long}, 평균 {rate}.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = 잔량이 갑자기 뛰는 경우(평소 조금씩 변하는 기기에서 한 번에 10% 초과)는 사용량으로 치지 않습니다. 세션이 세 개 이상이면 평소보다 세 배 넘게 빠르거나 느리게 닳은 세션은 제외합니다. 나머지도 차이가 크면 남은 시간을 범위와 함께 표시합니다.
+ Translate the add-on: a file for each language = 추가 기능 번역: 언어마다 파일 하나
++Ping = 핑
++Ping of your servers, with a bar for every answer = 서버의 핑을 응답마다 막대로 표시
+diff --git a/lang/nl.txt b/lang/nl.txt
+index 3a1ded5..a5aae9d 100644
+--- a/lang/nl.txt
++++ b/lang/nl.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = Het gebruik wisselt sterk: tussen {short} en {long}, gemiddeld {rate}.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = Een plotselinge sprong van het niveau (meer dan 10% ineens bij een apparaat dat meestal in kleine stappen verandert) telt niet als gebruik. Vanaf drie sessies wordt een sessie die ruim drie keer sneller of langzamer leegloopt dan normaal weggelaten. Verschilt de rest nog sterk, dan wordt de resterende tijd met het bereik gegeven.
+ Translate the add-on: a file for each language = De add-on vertalen: een bestand per taal
++Ping = Ping
++Ping of your servers, with a bar for every answer = De ping van je servers, met een balkje voor elk antwoord
+diff --git a/lang/pl.txt b/lang/pl.txt
+index f74e051..3277383 100644
+--- a/lang/pl.txt
++++ b/lang/pl.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = Zużycie bardzo się różni: od {short} do {long}, średnio {rate}.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = Nagły skok poziomu (ponad 10% naraz w urządzeniu, które zwykle zmienia się małymi krokami) nie liczy się jako zużycie. Przy co najmniej trzech sesjach pomijana jest ta, która rozładowuje ponad trzy razy szybciej lub wolniej niż zwykle. Gdy reszta nadal bardzo się różni, pozostały czas jest podany z zakresem.
+ Translate the add-on: a file for each language = Przetłumacz dodatek: plik dla każdego języka
++Ping = Ping
++Ping of your servers, with a bar for every answer = Ping twoich serwerów z paskiem dla każdej odpowiedzi
+diff --git a/lang/pt-BR.txt b/lang/pt-BR.txt
+index 6e42bf2..0cdb36c 100644
+--- a/lang/pt-BR.txt
++++ b/lang/pt-BR.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = O uso varia muito: entre {short} e {long}, {rate} em média.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = Um salto repentino do nível (mais de 10% de uma vez em um dispositivo que costuma mudar em passos pequenos) não conta como uso. Com três sessões ou mais, a que descarrega mais de três vezes mais rápido ou mais devagar que o normal é descartada. Se o restante ainda difere muito, o tempo restante é dado com seu intervalo.
+ Translate the add-on: a file for each language = Traduzir o complemento: um arquivo para cada idioma
++Ping = Ping
++Ping of your servers, with a bar for every answer = O ping dos seus servidores, com uma barra para cada resposta
+diff --git a/lang/ro.txt b/lang/ro.txt
+index a93ddc4..cf7c046 100644
+--- a/lang/ro.txt
++++ b/lang/ro.txt
+@@ -942,3 +942,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = Utilizarea variază mult: între {short} și {long}, în medie {rate}.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = Un salt brusc al nivelului (peste 10% dintr-odată la un dispozitiv care se schimbă de obicei în pași mici) nu se consideră utilizare. De la trei sesiuni, cea care descarcă de peste trei ori mai repede sau mai încet decât de obicei este exclusă. Dacă restul diferă încă mult, timpul rămas este dat cu intervalul său.
+ Translate the add-on: a file for each language = Traduceți suplimentul: un fișier pentru fiecare limbă
++Ping = Ping
++Ping of your servers, with a bar for every answer = Pingul serverelor tale, cu o bară pentru fiecare răspuns
+diff --git a/lang/ru.txt b/lang/ru.txt
+index cb62ace..a6cb1a1 100644
+--- a/lang/ru.txt
++++ b/lang/ru.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = Расход сильно меняется: от {short} до {long}, в среднем {rate}.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = Резкий скачок уровня (более 10% сразу у устройства, которое обычно меняется малыми шагами) не считается расходом. При трёх и более сеансах тот, что разряжает более чем в три раза быстрее или медленнее обычного, не учитывается. Если остальные всё ещё сильно различаются, оставшееся время даётся с диапазоном.
+ Translate the add-on: a file for each language = Перевести дополнение: файл для каждого языка
++Ping = Пинг
++Ping of your servers, with a bar for every answer = Пинг ваших серверов: полоска на каждый ответ
+diff --git a/lang/sv.txt b/lang/sv.txt
+index 6680158..8987f7b 100644
+--- a/lang/sv.txt
++++ b/lang/sv.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = Användningen varierar mycket: mellan {short} och {long}, i snitt {rate}.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = Ett plötsligt hopp i nivån (mer än 10 % på en gång på en enhet som brukar ändras i små steg) räknas inte som användning. Med minst tre sessioner utelämnas en som laddar ur mer än tre gånger snabbare eller långsammare än vanligt. Om resten ändå skiljer sig mycket anges återstående tid med sitt spann.
+ Translate the add-on: a file for each language = Översätt tillägget: en fil för varje språk
++Ping = Ping
++Ping of your servers, with a bar for every answer = Dina servrars ping, med en stapel för varje svar
+diff --git a/lang/th.txt b/lang/th.txt
+index c667fe0..cfe2aae 100644
+--- a/lang/th.txt
++++ b/lang/th.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = การใช้งานต่างกันมาก: ระหว่าง {short} ถึง {long} เฉลี่ย {rate}
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = ระดับที่กระโดดอย่างกะทันหัน (มากกว่า 10% ในครั้งเดียวบนอุปกรณ์ที่ปกติเปลี่ยนทีละน้อย) ไม่นับเป็นการใช้งาน เมื่อมีตั้งแต่สามช่วงขึ้นไป ช่วงที่ใช้แบตเตอรี่เร็วหรือช้ากว่าปกติเกินสามเท่าจะถูกตัดออก หากที่เหลือยังต่างกันมาก เวลาที่เหลือจะแสดงพร้อมช่วง
+ Translate the add-on: a file for each language = แปลส่วนเสริม: หนึ่งไฟล์ต่อหนึ่งภาษา
++Ping = ปิง
++Ping of your servers, with a bar for every answer = ปิงของเซิร์ฟเวอร์ของคุณ พร้อมแถบสำหรับทุกการตอบกลับ
+diff --git a/lang/tr.txt b/lang/tr.txt
+index 8062976..d6be68d 100644
+--- a/lang/tr.txt
++++ b/lang/tr.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = Kullanım çok değişiyor: {short} ile {long} arası, ortalama {rate}.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = Seviyedeki ani sıçrama (genelde küçük adımlarla değişen bir cihazda bir anda %10'dan fazla) kullanım sayılmaz. Üç veya daha fazla oturumda, her zamankinden üç kattan daha hızlı veya yavaş boşalan oturum dışarıda bırakılır. Kalanlar yine de çok farklıysa kalan süre aralığıyla verilir.
+ Translate the add-on: a file for each language = Eklentiyi çevir: her dil için bir dosya
++Ping = Ping
++Ping of your servers, with a bar for every answer = Sunucularınızın pingi, her yanıt için bir çubukla
+diff --git a/lang/uk.txt b/lang/uk.txt
+index dd342a0..aaa9777 100644
+--- a/lang/uk.txt
++++ b/lang/uk.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = Витрата дуже різниться: від {short} до {long}, у середньому {rate}.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = Різкий стрибок рівня (понад 10% одразу в пристрої, який зазвичай змінюється малими кроками) не вважається витратою. За трьох і більше сеансів той, що розряджає більш ніж утричі швидше або повільніше, ніж зазвичай, не враховується. Якщо решта все ще дуже різниться, час, що залишився, подається з діапазоном.
+ Translate the add-on: a file for each language = Перекласти доповнення: файл для кожної мови
++Ping = Пінг
++Ping of your servers, with a bar for every answer = Пінг ваших серверів: смужка на кожну відповідь
+diff --git a/lang/vi.txt b/lang/vi.txt
+index d2ac69d..09f011e 100644
+--- a/lang/vi.txt
++++ b/lang/vi.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = Mức dùng thay đổi nhiều: từ {short} đến {long}, trung bình {rate}.
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = Mức pin nhảy đột ngột (hơn 10% một lúc trên thiết bị thường thay đổi từng bước nhỏ) không được tính là sử dụng. Khi có từ ba phiên trở lên, phiên hao pin nhanh hơn hoặc chậm hơn bình thường quá ba lần sẽ bị bỏ qua. Nếu phần còn lại vẫn khác nhau nhiều, thời gian còn lại được đưa ra kèm khoảng.
+ Translate the add-on: a file for each language = Dịch tiện ích: một tệp cho mỗi ngôn ngữ
++Ping = Ping
++Ping of your servers, with a bar for every answer = Ping của các máy chủ, mỗi phản hồi một vạch
+diff --git a/lang/zh-CN.txt b/lang/zh-CN.txt
+index 99ab5ce..e47d976 100644
+--- a/lang/zh-CN.txt
++++ b/lang/zh-CN.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = 用量差异很大：{short} 到 {long}，平均 {rate}。
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = 电量突然跳变（平时小幅变化的设备一次变化超过 10%）不计为使用。有三段或更多记录时，耗电速度比平时快或慢三倍以上的一段会被排除。如果其余记录差异仍然很大，剩余时间会附上范围。
+ Translate the add-on: a file for each language = 翻译加载项：每种语言一个文件
++Ping = Ping
++Ping of your servers, with a bar for every answer = 显示服务器的 Ping，每次响应对应一个竖条
+diff --git a/lang/zh-TW.txt b/lang/zh-TW.txt
+index 8737ef3..6e03d67 100644
+--- a/lang/zh-TW.txt
++++ b/lang/zh-TW.txt
+@@ -938,3 +938,5 @@ Another version of BatteryHub (C++) is running. Only one can run at a time.\n\nC
+ Use varies a lot: between {short} and {long}, at {rate} on average. = 用量差異很大：{short} 到 {long}，平均 {rate}。
+ A sudden jump of the level (more than 10% at once on a device that usually moves in small steps) is not counted as use. With three sessions or more, one that drains over three times faster or slower than usual is left out. When the rest still differs a lot, the time left is given with its range. = 電量突然跳動（平時小幅變化的裝置一次變化超過 10%）不計為使用。有三段或更多記錄時，耗電速度比平時快或慢三倍以上的一段會被排除。如果其餘記錄差異仍然很大，剩餘時間會附上範圍。
+ Translate the add-on: a file for each language = 翻譯附加元件：每種語言一個檔案
++Ping = Ping
++Ping of your servers, with a bar for every answer = 顯示伺服器的 Ping，每次回應對應一個直條
+diff --git a/src/addons.rs b/src/addons.rs
+index 134d400..66d4f55 100644
+--- a/src/addons.rs
++++ b/src/addons.rs
+@@ -23,10 +23,11 @@ pub struct Official {
+     was: &'static [&'static str],
+ }
+ 
+-pub const OFFICIAL: [Official; 3] = [
++pub const OFFICIAL: [Official; 4] = [
+     Official { id: "components", name: n_("Components"), description: n_("CPU, GPU, RAM, temperatures and network speed on the taskbar"), glyph: "\u{E950}", file: "Components", built_with: option_env!("BH_ADDON_SHA_COMPONENTS"), was: &["SystemStats", "CpuTemperature", "GpuTemperature", "NetworkSpeed"] },
+     Official { id: "music", name: n_("Music"), description: n_("What is playing, with the player's buttons"), glyph: "\u{E8D6}", file: "Music", built_with: option_env!("BH_ADDON_SHA_MUSIC"), was: &["MusicWidget"] },
+     Official { id: "microphone", name: n_("Microphone"), description: n_("Your microphone on the taskbar: a click mutes and unmutes it"), glyph: "\u{E720}", file: "Microphone", built_with: option_env!("BH_ADDON_SHA_MICROPHONE"), was: &[] },
++    Official { id: "ping", name: n_("Ping"), description: n_("Ping of your servers, with a bar for every answer"), glyph: "\u{E9D9}", file: "Ping", built_with: option_env!("BH_ADDON_SHA_PING"), was: &[] },
+ ];
+ 
+ fn official(id: &str) -> Option<&'static Official> {
+@@ -724,7 +725,7 @@ mod tests {
+ 
+     #[test]
+     fn official_add_ons_say_who_they_are() {
+-        for (o, src) in OFFICIAL.iter().zip([include_str!("../addons/components/src/lib.rs"), include_str!("../addons/music/src/widget.rs"), include_str!("../addons/microphone/src/lib.rs")]) {
++        for (o, src) in OFFICIAL.iter().zip([include_str!("../addons/components/src/lib.rs"), include_str!("../addons/music/src/widget.rs"), include_str!("../addons/microphone/src/lib.rs"), include_str!("../addons/ping/src/lib.rs")]) {
+             let says = format!("\"name\":\"{}\",\"description\":\"{}\",\"icon\":\"{:X}\"", o.name, o.description, o.glyph.chars().next().unwrap() as u32);
+             assert!(src.contains(&says), "{says}");
+         }
+-- 
+2.53.0.windows.2
+
