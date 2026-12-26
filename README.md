@@ -4,9 +4,11 @@ An add-on for [BatteryHub](https://github.com/ferloom/Wireless-Device-Battery-Mo
 
 ![The hover card, dark and light](card.png)
 
-It is written in Rust the way BatteryHub's own add-ons are (a DLL in `addons/<id>`), to be proposed as an official one. **It is not part of BatteryHub yet:** BatteryHub 3.0 only loads the official add-ons it knows, so to try it you need to build BatteryHub with the patch below.
+**It is an official add-on since [BatteryHub 3.1](https://github.com/ferloom/Wireless-Device-Battery-Monitor/releases/tag/v3.1).** To use it, install BatteryHub and switch on *Ping* under *Add-ons*; nothing from here is needed.
 
-## What it does
+It is developed further in BatteryHub's repository, in [`addons/ping`](https://github.com/ferloom/Wireless-Device-Battery-Monitor/tree/main/addons/ping). Please report problems and send changes [there](https://github.com/ferloom/Wireless-Device-Battery-Monitor/issues). This repository keeps the first version, as it was proposed for BatteryHub 3.0, and is no longer updated. The version in BatteryHub has changed since: its list of servers, for example, is on the add-on's settings page.
+
+## What this first version does
 
 - Pings up to eight servers (IPv4, IPv6 or a name) every 1, 2, 5 or 10 seconds.
 - Shows the slowest ping on the taskbar, or each server's.
@@ -34,7 +36,7 @@ cargo test --locked --manifest-path addons/ping/Cargo.toml
 cargo build --release --locked --manifest-path addons/ping/Cargo.toml
 ```
 
-Into BatteryHub (the patch was made on commit `3cfa20e`):
+Into the BatteryHub of that time (the patch was made on commit `3cfa20e`; BatteryHub 3.1 has the add-on already):
 
 ```powershell
 git am ping-addon.patch
