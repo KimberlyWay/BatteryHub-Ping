@@ -8,31 +8,39 @@ mod shared;
 #[path = "../../words.rs"]
 mod words;
 mod card;
+mod ip;
 mod lang;
 mod ping;
-mod window;
 use draw::{Ask, Take};
 use ping::LOST;
 use shared::{Got, Host};
 use std::ffi::c_void;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
-use words::{n_, tr};
+use words::tr;
 
 /// How often the widget may change: the pace of the Components.
 const EVERY: Duration = Duration::from_secs(2);
 /// From this ping (ms) on it is slow, when nothing else is chosen.
-const SLOW: u32 = 80;
+const SLOW: u32 = 100;
+
+/// How long an address that came may wait to be shown.
+const SOON: Duration = Duration::from_millis(400);
 
 /// When the hover card was drawn last: while it is open, every reading is said.
 static LOOKED: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// Whether the user wants this PC's own address on the card.
+fn shows_ip() -> bool {
+    shared::flag("OwnIp", false)
+}
 
 fn slow() -> i32 {
     shared::number("Slow", SLOW).clamp(1, 9999) as i32
 }
 
 /// The reading as BatteryHub takes it (docs/ADDONS.md, "Readings").
-fn reading(logs: &[Vec<i32>], each: bool, slow: i32) -> String {
+fn reading(logs: &[Vec<i32>], each: bool, slow: i32, red: bool) -> String {
     let worst = ping::worst(logs);
     // Room for the longest ping of late, so that the widget keeps its width.
     let most = logs.iter().flat_map(|l| l.iter().rev().take(60)).copied().max().unwrap_or(0).max(10);
@@ -42,9 +50,10 @@ fn reading(logs: &[Vec<i32>], each: bool, slow: i32) -> String {
         _ if each => (logs.iter().map(|l| card::figure(ping::now(l))).collect::<Vec<_>>().join(" · "), vec![wide; logs.len()].join(" · ")),
         _ => (card::with_unit(worst), format!("{wide} {}", tr("ms"))),
     };
-    let fill = worst.map_or(0, |ms| if card::bad(ms, slow) { 100 } else { ms * 100 / (slow * 5 / 2).max(1) });
-    let hot = worst.is_some_and(|ms| card::bad(ms, slow));
-    format!(r#"{{"readings":[{{"widget":"ping","text":"{text}","fill":{fill},"hot":{hot},"room":["{room}"]}}]}}"#)
+    // The ring is full at a slow ping, and red (when the user wants that) from there on or without an answer.
+    let over = worst.is_some_and(|ms| ms == LOST || ms > slow);
+    let fill = worst.map_or(0, |ms| if over { 100 } else { ms * 100 / slow });
+    format!(r#"{{"readings":[{{"widget":"ping","text":"{text}","fill":{fill},"hot":{hot},"room":["{room}"]}}]}}"#, hot = over && red)
 }
 
 /// # Safety
@@ -59,32 +68,32 @@ pub unsafe extern "C" fn bh_addon_run(folder: *const u16, len: usize, ctx: *mut 
     // The first answers are there after a moment.
     let mut due = Instant::now() + Duration::from_millis(400);
     ping::follow();
-    if host.say(&format!(r#"{{"menu":[{{"command":"servers","name":"{}","glyph":"E70F"}}]}}"#, n_("Servers..."))) {
-        loop {
-            match host.wait(due.saturating_duration_since(Instant::now()).as_millis() as u32 + 1) {
-                Got::End => break,
-                Got::Command(c) if c == "servers" => window::open(),
-                Got::Command(_) => {}
-                // The time has come, or a setting was changed: that shows at once.
-                Got::Nothing => {
-                    ping::follow();
-                    let timed = due <= Instant::now();
-                    if timed {
-                        due = Instant::now() + EVERY;
-                    }
-                    let logs: Vec<Vec<i32>> = ping::servers().iter().map(|s| s.log()).collect();
-                    let line = reading(&logs, shared::flag("Each", false), slow());
-                    // A card that is open shows more than the reading: it is drawn again with every one.
-                    let open = timed && LOOKED.lock().unwrap_or_else(|e| e.into_inner()).is_some_and(|t| t.elapsed() < EVERY * 3);
-                    if (line != said || open) && !host.say(&line) {
-                        break;
-                    }
-                    said = line;
+    loop {
+        let mut pause = due.saturating_duration_since(Instant::now());
+        if shows_ip() {
+            pause = pause.min(SOON); // the address comes while the card is open
+        }
+        match host.wait(pause.as_millis() as u32 + 1) {
+            Got::End => break,
+            Got::Command(_) => {}
+            // The time has come, or a setting was changed: that shows at once.
+            Got::Nothing => {
+                ping::follow();
+                let timed = due <= Instant::now();
+                if timed {
+                    due = Instant::now() + EVERY;
                 }
+                let logs: Vec<Vec<i32>> = ping::servers().iter().map(|s| s.log()).collect();
+                let line = reading(&logs, shared::flag("Each", false), slow(), shared::flag("Red", true));
+                // A card that is open shows more than the reading: it is drawn again with every one.
+                let open = (timed || ip::news()) && LOOKED.lock().unwrap_or_else(|e| e.into_inner()).is_some_and(|t| t.elapsed() < EVERY * 3);
+                if (line != said || open) && !host.say(&line) {
+                    break;
+                }
+                said = line;
             }
         }
     }
-    window::close();
     ping::end();
 }
 
@@ -100,7 +109,8 @@ pub unsafe extern "C" fn bh_addon_draw(ask: *const Ask, ctx: *mut c_void, take: 
             let Some(look) = card::Look::new(a.colors(), a.light != 0, a.scale) else { return 0 };
             *LOOKED.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
             let servers: Vec<_> = ping::servers().iter().map(|s| (s.name.clone(), s.log())).collect();
-            let c = card::card(a.name(), &servers, slow(), ping::every().as_secs(), &look);
+            let own = shows_ip().then(ip::look);
+            let c = card::card(a.name(), &servers, own.as_deref(), (slow(), ping::every().as_secs()), &look);
             let done = draw::hand(ctx, take, &c.px, (c.w, c.h), 0, 0, &[], false);
             draw::give_back(c.px);
             done
@@ -117,10 +127,13 @@ const MANIFEST: &str = r#"{
  "name":"Ping","description":"Ping of your servers, with a bar for every answer","icon":"E9D9",
  "offers":{"settings":true,"shortcuts":false,"scroll":false,"show":true,"position":true,"lock":true,"hover":true,"click":false,"network":true},
  "settings":[
+  {"kind":"list","key":"Servers","glyph":"E774","name":"Servers","names":["Address","Name"],"auto":"Add a server","values":[1,8]},
   {"kind":"cycle","key":"Each","glyph":"E90E","name":"On the taskbar","values":[0,1],"names":["The slowest","Each server"],"default":0},
   {"kind":"cycle","key":"PingEvery","glyph":"E916","name":"Ping every","values":[1,2,5,10],"suffix":" s","default":1},
-  {"kind":"cycle","key":"Slow","glyph":"E7BA","name":"Slow from","values":[30,50,80,100,150],"suffix":" ms","default":80}],
- "note":"The list of servers is in the menu: right-click a widget, Ping, Servers...",
+  {"kind":"cycle","key":"Slow","glyph":"E7BA","name":"Slow from","values":[30,50,80,100,150],"suffix":" ms","default":100},
+  {"kind":"toggle","key":"Red","glyph":"E790","name":"Red when slow","default":1},
+  {"kind":"toggle","key":"OwnIp","glyph":"E774","name":"Your IP address on the card (asks Cloudflare)","default":0}],
+ "note":"Up to 8 servers. One always stays on.",
  "widgets":[{"key":"ping","name":"Ping","glyph":"E9D9","card":"sys:ping"}]}"#;
 
 /// What BatteryHub lists of this add-on (see src/addons/widget.rs).
@@ -141,10 +154,15 @@ mod tests {
     #[test]
     fn a_reading_is_said_in_batteryhubs_protocol() {
         let logs = [vec![20, 21], vec![34], vec![120, LOST]];
-        assert_eq!(reading(&logs[..2], false, 80), r#"{"readings":[{"widget":"ping","text":"34 ms","fill":17,"hot":false,"room":["88 ms"]}]}"#);
-        assert_eq!(reading(&logs, true, 40), r#"{"readings":[{"widget":"ping","text":"21 · 34 · 120","fill":100,"hot":true,"room":["888 · 888 · 888"]}]}"#);
-        assert_eq!(reading(&[vec![LOST]], false, 80), r#"{"readings":[{"widget":"ping","text":"—","fill":100,"hot":true,"room":["88 ms"]}]}"#);
-        assert_eq!(reading(&[], false, 80), r#"{"readings":[{"widget":"ping","text":"—","fill":0,"hot":false,"room":[""]}]}"#);
+        assert_eq!(reading(&logs[..2], false, 80, true), r#"{"readings":[{"widget":"ping","text":"34 ms","fill":42,"hot":false,"room":["88 ms"]}]}"#);
+        assert_eq!(reading(&logs, true, 40, true), r#"{"readings":[{"widget":"ping","text":"21 · 34 · 120","fill":100,"hot":true,"room":["888 · 888 · 888"]}]}"#);
+        assert_eq!(reading(&[vec![LOST]], false, 80, true), r#"{"readings":[{"widget":"ping","text":"—","fill":100,"hot":true,"room":["88 ms"]}]}"#);
+        // Up to 100 ms the ring fills up, then it is full and red.
+        for (ms, said) in [(50, r#""fill":50,"hot":false"#), (100, r#""fill":100,"hot":false"#), (101, r#""fill":100,"hot":true"#)] {
+            assert!(reading(&[vec![ms]], false, SLOW as i32, true).contains(said), "{ms}");
+        }
+        assert!([101, LOST].into_iter().all(|ms| reading(&[vec![ms]], false, 100, false).contains(r#""fill":100,"hot":false"#)));
+        assert_eq!(reading(&[], false, 80, true), r#"{"readings":[{"widget":"ping","text":"—","fill":0,"hot":false,"room":[""]}]}"#);
     }
 
     /// Every text of the add-on is in every language, with its placeholders.
@@ -163,7 +181,7 @@ mod tests {
             }
         }
         let known = |t: &str| english.iter().any(|p| p.0 == t);
-        for source in [MANIFEST, include_str!("lib.rs"), include_str!("card.rs"), include_str!("window.rs")] {
+        for source in [MANIFEST, include_str!("lib.rs"), include_str!("card.rs")] {
             for mark in ["tr(\"", "trf(\"", "n_(\"", "\"name\":\"", "\"description\":\"", "\"note\":\""] {
                 for part in source.split(mark).skip(1) {
                     let text = part.split('"').next().unwrap();
@@ -171,6 +189,6 @@ mod tests {
                 }
             }
         }
-        assert!(["The slowest", "Each server"].into_iter().all(known));
+        assert!(["The slowest", "Each server", "Address", "Name", "Add a server"].into_iter().all(known));
     }
 }
