@@ -1,15 +1,15 @@
-<picture>
+<p><picture>
   <source media="(max-width: 600px)" srcset="docs/banner-phone.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.svg">
   <img src="docs/banner-light.svg" width="100%" alt="Ping: an add-on for BatteryHub">
-</picture>
+</picture></p>
 
 **An official add-on since [BatteryHub 3.1](https://github.com/ferloom/Wireless-Device-Battery-Monitor/releases/tag/v3.1).** To use it, install BatteryHub and switch on *Ping* under *Add-ons*. Nothing from this repository is needed for that.
 
-<picture>
+<p><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/cards-dark.png">
   <img src="docs/cards-light.png" width="100%" alt="The hover card in the dark and the light theme: the ping now, the average, the highest, a row of bars for each server, and your IP address">
-</picture>
+</picture></p>
 
 <sub>The hover card, drawn by the add-on's own code with sample data. Left: all is well. Right: a server that slowed down and lost three answers.</sub>
 
